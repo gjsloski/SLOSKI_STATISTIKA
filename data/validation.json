@@ -1,29 +1,7 @@
 {
  "updated": "2026-11-29",
- "ujema": 77,
- "razlike": 1,
+ "ujema": 78,
+ "razlike": 0,
  "nepreverjeno": 0,
- "athletes": [
-  {
-   "n": "Nika Prevc",
-   "id": 222153,
-   "sport": "Smučarski skoki",
-   "status": "razlika",
-   "razlike": [
-    {
-     "s": "2026/27",
-     "nase": [
-      0,
-      1,
-      0
-     ],
-     "fis": [
-      1,
-      1,
-      0
-     ]
-    }
-   ]
-  }
- ]
+ "athletes": []
 }
