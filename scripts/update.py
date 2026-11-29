@@ -2100,8 +2100,19 @@ def process_season(code, sport_key, races, state, cat, label, finished, extra_na
                 state["seen"][key] = "skip"
                 continue
             _rec = state.get("recent", {}).get(key)
-            if _rec and (datetime.date.today() - datetime.date.fromisoformat(_rec)).days <= 4:
-                pass  # tekma je sveza (zadnji 4 dnevi): rezultati so lahko objavljeni sele pozneje, zato jo preberemo znova
+            _rd = state.setdefault("rdate", {}).get(key)
+            _fresh = False
+            try:
+                if _rec and (datetime.date.today() - datetime.date.fromisoformat(_rec)).days <= 4:
+                    _fresh = True
+                elif not finished and _rd and (datetime.date.today() - datetime.date.fromisoformat(_rd)).days <= 4:
+                    _fresh = True
+                elif not finished and not _rd and state["seen"].get(key) == "ok":
+                    _fresh = True  # enkratna selitev: datum te tekme se ni zapisan, jo preberemo znova
+            except Exception:
+                pass
+            if _fresh:
+                pass  # tekma je sveza (zadnji 4 dnevi) ali brez zapisanega datuma: rezultati so lahko dopolnjeni pozneje
             elif key in state["seen"] and not FORCE_SEEN:
                 if TEAMS_DONE is None or key in TEAMS_DONE or state["seen"][key] not in ("skip", "empty"):
                     global SKIPPED_SEEN
@@ -2119,6 +2130,7 @@ def process_season(code, sport_key, races, state, cat, label, finished, extra_na
                 if race["res"]:
                     races[race["id"]] = race
                 state["seen"][key] = "ok"
+                state.setdefault("rdate", {})[key] = race["d"]
                 try:
                     if (datetime.date.today() - datetime.date.fromisoformat(race["d"])).days <= 4:
                         state.setdefault("recent", {})[key] = race["d"]
