@@ -122,6 +122,8 @@ jobs:
             python scripts/update.py --mode backfill --reset-sport alpine --validate --max-minutes 330
           elif [ "$MODE" = "reset-jumping" ]; then
             python scripts/update.py --mode backfill --reset-sport jumping --validate --max-minutes 330
+          elif [ "$MODE" = "weekly" ]; then
+            python scripts/update.py --mode weekly --force-current --validate --max-minutes 120
           else
             python scripts/update.py --mode "$MODE" --validate --max-minutes 330
           fi
