@@ -393,10 +393,13 @@ const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=
 let tab="name";
 let CAL={ev:[]};
 const SP_ALIAS={"Freestyle":"Prosti slog"};
+/* kode drzav v zavihkih kraja: FIS/ISO -> slovenske neformalne okrajsave (brez pike) */
+const CTY={AUT:"AVT",BEL:"BEL",BUL:"BOL",BGR:"BOL",CZE:"ČEŠ",DEN:"DAN",DNK:"DAN",FIN:"FIN",FRA:"FRA",GRE:"GRČ",GRC:"GRČ",CRO:"HRV",HRV:"HRV",IRL:"IRS",ITA:"ITA",JPN:"JAP",CAN:"KAN",CHN:"KIT",HUN:"MAD",GER:"NEM",DEU:"NEM",NED:"NIZ",NLD:"NIZ",NOR:"NOR",POL:"POL",POR:"POR",PRT:"POR",ROU:"ROM",RUS:"RUS",SVK:"SVK",SLO:"SLO",SVN:"SLO",SRB:"SRB",ESP:"ŠPA",SWE:"ŠVE",SUI:"ŠVI",CHE:"ŠVI",TUR:"TUR",UKR:"UKR",USA:"ZDA"};
+function fixCty(p){return typeof p==="string"?p.replace(/\(([A-Z]{3})\)\s*$/,(m,c)=>CTY[c]?"("+CTY[c]+")":m):p}
 function normSports(){
-  RACES.forEach(r=>{if(SP_ALIAS[r.sport])r.sport=SP_ALIAS[r.sport]});
+  RACES.forEach(r=>{if(SP_ALIAS[r.sport])r.sport=SP_ALIAS[r.sport];r.place=fixCty(r.place)});
   [GLOBES,MALI].forEach(a=>(a||[]).forEach(g=>{if(SP_ALIAS[g.panoga])g.panoga=SP_ALIAS[g.panoga]}));
-  ((CAL&&CAL.ev)||[]).forEach(e=>{if(SP_ALIAS[e.l])e.l=SP_ALIAS[e.l]});
+  ((CAL&&CAL.ev)||[]).forEach(e=>{if(SP_ALIAS[e.l])e.l=SP_ALIAS[e.l];e.p=fixCty(e.p)});
 }
 
 /* slovenski mnozinski sklon: 1 = ednina, 2 = dvojina, 3-4 = mnozina, ostalo = rodilnik mnozine */
@@ -741,6 +744,7 @@ function jubText(e){return e.text}
 async function jubInit(){
   try{
     const j=await (await fetch("data/jubileji.json?"+Date.now())).json();
+    (j.events||[]).forEach(e=>{e.place=fixCty(e.place)});
     const ev=(j.events||[]).slice().sort((a,b)=>b.d.localeCompare(a.d)||b.id.localeCompare(a.id));
     if(!ev.length)return;
     $("jubBtn").hidden=false;
