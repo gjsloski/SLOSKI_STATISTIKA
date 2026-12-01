@@ -523,7 +523,7 @@ function renderCal(out){
     const d=el("td","calD",calDate(e.a,e.b));
     const t=el("td","name");
     const a=el("a",null,e.p);a.href=e.u;a.target="_blank";a.rel="noopener";t.appendChild(a);
-    t.appendChild(el("small",null,e.l+(e.n?" · "+e.n:"")));
+    t.appendChild(el("small",null,e.l+(e.n?" · "+(CTY[e.n]||e.n):"")));
     const c=el("td","calE",calEvent(e.e));
     if(e.g)c.appendChild(el("small",null,calGender(e.g)));
     tr.appendChild(d);tr.appendChild(t);tr.appendChild(c);tb.appendChild(tr);
