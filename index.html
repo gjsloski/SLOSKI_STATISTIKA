@@ -90,6 +90,19 @@ tr.row{cursor:pointer}
 .chev i{display:inline-block;transition:transform .15s;font-style:normal}
 tr.row.open .chev i{transform:rotate(180deg)}
 tr.row:hover td{background:rgba(38,134,192,.07)}
+.vn{border:1px solid var(--line);border-radius:10px;margin:0 0 8px;overflow:hidden;background:var(--card)}
+.vn>summary,.va>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;padding:10px 12px}
+.vn>summary::-webkit-details-marker,.va>summary::-webkit-details-marker{display:none}
+.vn>summary b{font-size:15px}.vn>summary small,.va>summary small{color:var(--muted);font-size:12px}
+.vn>summary .vc,.va>summary .vc{margin-left:auto;font-style:normal;transition:transform .15s}
+.vn[open]>summary .vc,.va[open]>summary .vc{transform:rotate(180deg)}
+.vn>.vb{border-top:1px solid var(--line);padding:2px 12px 8px}
+.va{border-bottom:1px solid var(--line)}.va:last-child{border-bottom:none}
+.va>summary{padding:8px 0;font-size:14px}
+.va>.vr{padding:0 0 8px 14px}
+.vrow{display:flex;gap:10px;align-items:center;font-size:13px;padding:2px 0}
+.vrow .vd{min-width:84px;color:var(--muted)}
+.vrow .vx{flex:1}
 .num{font-variant-numeric:tabular-nums}
 .zero{color:var(--muted);opacity:.55}
 .hi{font-weight:700;color:var(--accent)}
@@ -204,6 +217,7 @@ footer{font-size:12px;color:var(--muted);padding:0 4px}
       <div><label for="fse">Sezona</label><select id="fse"></select></div>
       <div><label for="fs">Šport</label><select id="fs"></select></div>
       <div><label for="fd">Disciplina</label><select id="fd"></select></div>
+      <div><label for="fv">Prizorišče</label><input id="fv" type="search" list="vlist" placeholder="npr. Kranjska Gora" autocomplete="off"><datalist id="vlist"></datalist></div>
       <div><label for="fg">Spol</label><select id="fg"><option value="">Vsi</option><option value="M">Moški</option><option value="Ž">Ženske</option></select></div>
       <div><label for="ft">Vrsta tekme</label><select id="ft"><option value="posamicno">Posamično</option><option value="ekipno">Ekipno</option><option value="">Posamično + ekipno</option></select></div>
       <div><label for="fo">Razvrsti po</label><select id="fo"><option value="">Zmage (privzeto)</option><option value="1">2. mesto</option><option value="2">3. mesto</option><option value="3">Top 5</option><option value="4">Top 10</option><option value="5">Top 15</option><option value="6">Top 30</option></select></div>
@@ -217,6 +231,7 @@ footer{font-size:12px;color:var(--muted);padding:0 4px}
     <button class="tab" role="tab" data-t="name" aria-selected="true">Po športnikih</button>
     <button class="tab" role="tab" data-t="disc" aria-selected="false">Po disciplinah</button>
     <button class="tab" role="tab" data-t="sport" aria-selected="false">Po panogah</button>
+    <button class="tab" role="tab" data-t="venue" aria-selected="false">Po prizoriščih</button>
     <button class="tab" role="tab" data-t="cal" aria-selected="false">Koledar</button>
   </div>
   <div class="card"><div class="scroll" id="out"></div></div>
@@ -421,7 +436,7 @@ async function refreshData(){
     const changed=nm.updated!==META.updated||nr.length!==RACES.length;
     RACES=nr;META=nm;
     try{const gj=await g.json();GLOBES=gj.globusi||[];MALI=gj.mali||[]}catch(e){}
-    normSports();renderHL();setUpd();render();
+    normSports();fillVenues();renderHL();setUpd();render();
     msg.textContent=changed?"Podatki so osveženi.":"Imate že najnovejše objavljene podatke.";
   }catch(e){msg.textContent="Osvežitev ni uspela, poskusite znova."}
   b.disabled=false;setTimeout(()=>{msg.textContent=""},5000);
@@ -430,6 +445,7 @@ function init(){
   fillSports();fillSeason();fillDisc();
   ["fse","fs","fd","fg","ft","fo","fr"].forEach(i=>$(i).addEventListener("change",()=>{if(i==="fs")fillDisc();render()}));
   $("fq").addEventListener("input",render);
+  $("fv").addEventListener("input",render);$("fv").addEventListener("change",render);
   document.querySelectorAll(".tab[data-t]").forEach(b=>b.addEventListener("click",()=>{
     tab=b.dataset.t;document.querySelectorAll(".tab[data-t]").forEach(x=>x.setAttribute("aria-selected",x===b));render()}));
   document.querySelectorAll(".mode").forEach(b=>b.addEventListener("click",()=>{
@@ -453,16 +469,23 @@ function fillSeason(){
   f.appendChild(new Option(isChamp()?(MODE==="owg"?"Vse olimpijske igre":"Vsa prvenstva"):MODE==="summer"?"Vsa poletja":"Vse sezone",""));
   seasonLabels().forEach(l=>f.appendChild(new Option(l,l)));
 }
+function fillVenues(){
+  const dl=$("vlist");if(!dl)return;dl.textContent="";
+  const s=$("fs").value;
+  [...new Set(RACES.filter(r=>inMode(r)&&(!s||r.sport===s)&&r.place).map(r=>r.place))].sort((a,b)=>a.localeCompare(b,"sl")).forEach(x=>{const o=document.createElement("option");o.value=x;dl.appendChild(o)});
+}
 function fillDisc(){
   const s=$("fs").value,d=$("fd");d.textContent="";
   d.appendChild(new Option("Vse discipline",""));
   [...new Set(RACES.filter(r=>inMode(r)&&(!s||r.sport===s)).map(r=>r.disc))].sort().forEach(x=>d.appendChild(new Option(x,x)));
+  fillVenues();
 }
 function norm(t){return (t||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[đĐ]/g,"d").toLowerCase().trim()}
 function filtered(){
   const se=$("fse").value,s=$("fs").value,d=$("fd").value,g=$("fg").value,t=$("ft").value;
   const q=norm($("fq").value).split(/\s+/).filter(Boolean);
-  let rs=RACES.filter(r=>inMode(r)&&(!se||seasonOfRace(r)===se)&&(!s||r.sport===s)&&(!d||r.disc===d)&&(!g||r.g===g)&&(!t||r.t===t));
+  const vq=norm($("fv").value);
+  let rs=RACES.filter(r=>inMode(r)&&(!se||seasonOfRace(r)===se)&&(!s||r.sport===s)&&(!d||r.disc===d)&&(!g||r.g===g)&&(!t||r.t===t)&&(!vq||norm(r.place).includes(vq)));
   if(q.length)rs=rs.map(r=>({...r,res:r.res.filter(x=>{const n=norm(x.n);return q.every(w=>n.includes(w))})})).filter(r=>r.res.length);
   return rs;
 }
@@ -531,6 +554,42 @@ function renderCal(out){
   table.appendChild(tb);out.appendChild(table);
   out.appendChild(el("p","note","Koledar tekem svetovnega pokala"+(MODE==="summer"?" (FIS Grand Prix)":"")+" po datumih. Pretekle tekme so zbledele, prva prihodnja je poudarjena. Vir: FIS."));
 }
+function rankTxt(x){return x.x?"16.–30.":x.r+"."}
+function renderVenues(out,rs){
+  const by={};
+  rs.forEach(r=>{if(r.res.length&&r.place)(by[r.place]=by[r.place]||[]).push(r)});
+  const keys=Object.keys(by).sort((a,b)=>a.localeCompare(b,"sl"));
+  if(!keys.length){out.appendChild(el("div","empty","Za izbrane filtre ni prizorišč z rezultati."));return}
+  out.appendChild(el("p","note","Prizorišč: "+keys.length+". Kliknite prizorišče za seznam športnikov, nato športnika za njegove uvrstitve tam."));
+  const open1=keys.length<=3;
+  keys.forEach(k=>{
+    const races=by[k],sp=[...new Set(races.map(r=>r.sport))];
+    const people={};races.forEach(r=>r.res.forEach(x=>addPerson(people,r,x)));
+    const np=Object.keys(people).length,nu=Object.values(people).reduce((a,q)=>a+q.items.length,0);
+    const d=el("details","vn");if(open1)d.open=true;
+    const sm=el("summary");sm.appendChild(el("b",null,k));
+    sm.appendChild(el("small",null,sp.join(", ")+" · "+np+" "+pl(np,L_ATH)+" · "+nu+" "+pl(nu,L_RES).replace(" v top 30","")));
+    sm.appendChild(el("i","vc","▾"));d.appendChild(sm);
+    const fill=()=>{
+      if(d.dataset.done)return;d.dataset.done="1";
+      const b=el("div","vb");
+      Object.values(people).sort((a,b2)=>{const c=counts(a.items.map(i=>i.r)),e=counts(b2.items.map(i=>i.r));for(let i=0;i<7;i++){if(c[i]!==e[i])return e[i]-c[i]}return a.n.localeCompare(b2.n,"sl")}).forEach(q=>{
+        const a=el("details","va");
+        const as=el("summary");as.appendChild(el("span",null,q.n));
+        as.appendChild(el("small",null,[...q.sports].join(", ")+" · "+q.items.length+" "+pl(q.items.length,L_RES).replace(" v top 30","")));
+        as.appendChild(el("i","vc","▾"));a.appendChild(as);
+        const rr=el("div","vr");
+        q.items.slice().sort((x,y)=>y.race.d.localeCompare(x.race.d)).forEach(i=>{
+          const row=el("div","vrow");row.appendChild(el("span","vd",fmtDate(i.race.d)));
+          row.appendChild(el("span","vx",i.race.disc+" ("+(i.race.g==="M"?"M":i.race.g==="X"?"mešano":"Ž")+")"+(i.race.t==="ekipno"?" · ekipno":"")));
+          row.appendChild(el("span","pill"+(!i.x&&i.r<=3?" g"+i.r:""),rankTxt(i)));rr.appendChild(row)});
+        a.appendChild(rr);b.appendChild(a)});
+      d.appendChild(b);
+    };
+    d.addEventListener("toggle",()=>{if(d.open)fill()});if(d.open)fill();
+    out.appendChild(d);
+  });
+}
 function render(){
   const rs=filtered();
   const people={};
@@ -581,6 +640,8 @@ function render(){
     sortRows(dk,o=>o.k,o=>o.c).forEach(({k,c})=>{
       const tr=el("tr");tr.appendChild(el("td","name",k));c.forEach((v,i)=>tr.appendChild(cell(v,i===0)));tb.appendChild(tr)});
     table.appendChild(tb);out.appendChild(table);
+  }else if(tab==="venue"){
+    renderVenues(out,rs);
   }else if(tab==="season"){
     table.appendChild(head(["Sezona","1.","2.","3.","Top 5","Top 10","Top 15","Top 30","Stanje"]));
     table.querySelector("th:last-child").classList.add("hm");
@@ -623,6 +684,7 @@ function filterText(){
   if($("fse").value)parts.push("sezona "+$("fse").value);
   if($("fs").value)parts.push($("fs").value);
   if($("fd").value)parts.push($("fd").value);
+  if($("fv").value.trim())parts.push("prizorišče: "+$("fv").value.trim());
   if($("fo").value)parts.push("razvrščeno po: "+selText("fo")+", "+selText("fr").toLowerCase());
   if($("fg").value)parts.push($("fg").value==="M"?"moški":$("fg").value==="X"?"mešano":"ženske");
   return "Filtri: "+parts.join(", ");
