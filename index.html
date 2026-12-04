@@ -362,7 +362,7 @@ function hlDetail(which,st){
         p.c.forEach(n=>tr.appendChild(cell(n,false)));tr.appendChild(cell(sum(p.c),true));
         const cv=el("td","chev");cv.appendChild(el("i",null,"▾"));tr.appendChild(cv);
         const dt=el("tr","detail");dt.hidden=true;const dd=el("td");dd.colSpan=7;
-        p.it.sort((x,y)=>x.r-y.r||y.race.d.localeCompare(x.race.d)).forEach(i=>dd.appendChild(el("span","pill g"+i.r,i.r+". · "+i.race.d.slice(0,4)+" · "+i.race.disc+" · "+i.race.place+" · "+fmtDate(i.race.d)+(i.race.t==="ekipno"?" (ekipno)":""))));
+        p.it.sort((x,y)=>x.r-y.r||y.race.d.localeCompare(x.race.d)).forEach(i=>dd.appendChild(el("span","pill g"+i.r,i.r+". · "+i.race.d.slice(0,4)+" · "+i.race.disc+" · "+i.race.place+" · "+fmtDate(i.race.d)+tg(i.race)+(i.race.t==="ekipno"?" (ekipno)":""))));
         dt.appendChild(dd);
         tr.addEventListener("click",e=>{e.stopPropagation();dt.hidden=!dt.hidden;tr.classList.toggle("open",!dt.hidden)});
         tb2.appendChild(tr);tb2.appendChild(dt)});
@@ -487,7 +487,7 @@ function fillDisc(){
 }
 function norm(t){return (t||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[đĐ]/g,"d").toLowerCase().trim()}
 function filtered(){
-  const ven=MODE==="winter"&&(tab==="venue"||(tab==="log"&&$("fv").value.trim()!==""));
+  const ven=MODE==="winter"&&(tab==="venue"||$("fv").value.trim()!=="");
   const se=$("fse").value,s=$("fs").value,d=$("fd").value,g=$("fg").value,t=$("ft").value;
   const q=norm($("fq").value).split(/\s+/).filter(Boolean);
   const vq=norm($("fv").value);
@@ -561,6 +561,7 @@ function renderCal(out){
   out.appendChild(el("p","note","Koledar tekem svetovnega pokala"+(MODE==="summer"?" (FIS Grand Prix)":"")+" po datumih. Pretekle tekme so zbledele, prva prihodnja je poudarjena. Vir: FIS."));
 }
 const CTAG={WSC:"SP",OWG:"OI",PWG:"POI"};
+function tg(r){return CTAG[r.c]&&MODE!=="wsc"?" ("+CTAG[r.c]+")":""}
 function rankTxt(x){return x.x?"16.–30.":x.r+"."}
 function renderVenues(out,rs){
   const by={};
@@ -624,7 +625,7 @@ function render(){
         tr.appendChild(td);tr.appendChild(el("td","sp",[...p.sports].map(x=>SHORT[x]||x).join(" · ")));c.forEach((v,i)=>tr.appendChild(cell(v,i===0)));
         const cv=el("td","chev");cv.appendChild(el("i",null,"▾"));tr.appendChild(cv);
         const dt=el("tr","detail");dt.hidden=true;const dd=el("td");dd.colSpan=10;dd.appendChild(cardHead(p));
-        p.items.sort((a,b)=>(a.x?31:a.r)-(b.x?31:b.r)||a.race.d.localeCompare(b.race.d)).forEach(i=>dd.appendChild(el("span","pill"+(!i.x&&i.r<=3?" g"+i.r:""),(i.x?"16.–30.":i.r+".")+" · "+i.race.disc+" · "+i.race.place+" · "+fmtDate(i.race.d)+(i.race.t==="ekipno"?" (ekipno)":""))));
+        p.items.sort((a,b)=>(a.x?31:a.r)-(b.x?31:b.r)||a.race.d.localeCompare(b.race.d)).forEach(i=>dd.appendChild(el("span","pill"+(!i.x&&i.r<=3?" g"+i.r:""),(i.x?"16.–30.":i.r+".")+" · "+i.race.disc+" · "+i.race.place+" · "+fmtDate(i.race.d)+tg(i.race)+(i.race.t==="ekipno"?" (ekipno)":""))));
         dt.appendChild(dd);
         tr.addEventListener("click",()=>{dt.hidden=!dt.hidden;tr.classList.toggle("open",!dt.hidden)});
         tb.appendChild(tr);tb.appendChild(dt);
