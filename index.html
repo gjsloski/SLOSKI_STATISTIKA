@@ -104,6 +104,7 @@ tr.row:hover td{background:rgba(38,134,192,.07)}
 .vrow .vd{min-width:84px;color:var(--muted)}
 .vrow .vx{flex:1}
 .vrow.vc2{background:rgba(38,134,192,.12);border-radius:6px;padding:2px 6px;margin:1px -6px}
+tr.vc3 td{background:rgba(38,134,192,.12)}
 .vtag{display:inline-block;margin-left:6px;padding:0 6px;border-radius:6px;font-size:11px;font-weight:700;background:var(--accent);color:#fff}
 :root[data-theme="dark"] .vtag{color:#242428}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .vtag{color:#242428}}
@@ -486,7 +487,7 @@ function fillDisc(){
 }
 function norm(t){return (t||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[đĐ]/g,"d").toLowerCase().trim()}
 function filtered(){
-  const ven=tab==="venue"&&MODE==="winter";
+  const ven=MODE==="winter"&&(tab==="venue"||(tab==="log"&&$("fv").value.trim()!==""));
   const se=$("fse").value,s=$("fs").value,d=$("fd").value,g=$("fg").value,t=$("ft").value;
   const q=norm($("fq").value).split(/\s+/).filter(Boolean);
   const vq=norm($("fv").value);
@@ -669,7 +670,9 @@ function render(){
     const tb=el("tbody");
     [...rs].sort((a,b)=>b.d.localeCompare(a.d)).forEach(r=>{
       const tr=el("tr");
-      const a=el("td","name",r.sport+" – "+r.disc+" ("+(r.g==="M"?"M":r.g==="X"?"mešano":"Ž")+")");a.appendChild(el("small",null,r.place+(r.t==="ekipno"?" · ekipno":"")));
+      const a=el("td","name",r.sport+" – "+r.disc+" ("+(r.g==="M"?"M":r.g==="X"?"mešano":"Ž")+")");
+      if(CTAG[r.c]){a.appendChild(el("span","vtag",CTAG[r.c]));tr.classList.add("vc3")}
+      a.appendChild(el("small",null,r.place+(r.t==="ekipno"?" · ekipno":"")));
       tr.appendChild(a);tr.appendChild(el("td",null,fmtDate(r.d)));
       const td=el("td");td.style.textAlign="left";
       r.res.slice().sort((x,y)=>x.r-y.r).forEach(x=>td.appendChild(el("span","pill"+(!x.x&&x.r<=3?" g"+x.r:""),(x.x?"16.–30.":x.r+".")+" "+x.n)));
