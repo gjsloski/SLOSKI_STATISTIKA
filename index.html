@@ -103,6 +103,10 @@ tr.row:hover td{background:rgba(38,134,192,.07)}
 .vrow{display:flex;gap:10px;align-items:center;font-size:13px;padding:2px 0}
 .vrow .vd{min-width:84px;color:var(--muted)}
 .vrow .vx{flex:1}
+.vrow.vc2{background:rgba(38,134,192,.12);border-radius:6px;padding:2px 6px;margin:1px -6px}
+.vtag{display:inline-block;margin-left:6px;padding:0 6px;border-radius:6px;font-size:11px;font-weight:700;background:var(--accent);color:#fff}
+:root[data-theme="dark"] .vtag{color:#242428}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .vtag{color:#242428}}
 .num{font-variant-numeric:tabular-nums}
 .zero{color:var(--muted);opacity:.55}
 .hi{font-weight:700;color:var(--accent)}
@@ -482,10 +486,11 @@ function fillDisc(){
 }
 function norm(t){return (t||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[đĐ]/g,"d").toLowerCase().trim()}
 function filtered(){
+  const ven=tab==="venue"&&MODE==="winter";
   const se=$("fse").value,s=$("fs").value,d=$("fd").value,g=$("fg").value,t=$("ft").value;
   const q=norm($("fq").value).split(/\s+/).filter(Boolean);
   const vq=norm($("fv").value);
-  let rs=RACES.filter(r=>inMode(r)&&(!se||seasonOfRace(r)===se)&&(!s||r.sport===s)&&(!d||r.disc===d)&&(!g||r.g===g)&&(!t||r.t===t)&&(!vq||norm(r.place).includes(vq)));
+  let rs=RACES.filter(r=>(inMode(r)||(ven&&(r.c==="WSC"||r.c==="OWG"||r.c==="PWG")))&&(!se||seasonOfRace(r)===se||(ven&&r.c&&seasonOf(r.d)===se))&&(!s||r.sport===s)&&(!d||r.disc===d)&&(!g||r.g===g)&&(!t||r.t===t)&&(!vq||norm(r.place).includes(vq)));
   if(q.length)rs=rs.map(r=>({...r,res:r.res.filter(x=>{const n=norm(x.n);return q.every(w=>n.includes(w))})})).filter(r=>r.res.length);
   return rs;
 }
@@ -554,13 +559,14 @@ function renderCal(out){
   table.appendChild(tb);out.appendChild(table);
   out.appendChild(el("p","note","Koledar tekem svetovnega pokala"+(MODE==="summer"?" (FIS Grand Prix)":"")+" po datumih. Pretekle tekme so zbledele, prva prihodnja je poudarjena. Vir: FIS."));
 }
+const CTAG={WSC:"SP",OWG:"OI",PWG:"POI"};
 function rankTxt(x){return x.x?"16.–30.":x.r+"."}
 function renderVenues(out,rs){
   const by={};
   rs.forEach(r=>{if(r.res.length&&r.place)(by[r.place]=by[r.place]||[]).push(r)});
   const keys=Object.keys(by).sort((a,b)=>a.localeCompare(b,"sl"));
   if(!keys.length){out.appendChild(el("div","empty","Za izbrane filtre ni prizorišč z rezultati."));return}
-  out.appendChild(el("p","note","Prizorišč: "+keys.length+". Kliknite prizorišče za seznam športnikov, nato športnika za njegove uvrstitve tam."));
+  out.appendChild(el("p","note","Prizorišč: "+keys.length+". Kliknite prizorišče za seznam športnikov, nato športnika za njegove uvrstitve tam. Oznake: SP = svetovno prvenstvo, OI = olimpijske igre, POI = paralimpijske igre."));
   const open1=keys.length<=3;
   keys.forEach(k=>{
     const races=by[k],sp=[...new Set(races.map(r=>r.sport))];
@@ -580,8 +586,10 @@ function renderVenues(out,rs){
         as.appendChild(el("i","vc","▾"));a.appendChild(as);
         const rr=el("div","vr");
         q.items.slice().sort((x,y)=>y.race.d.localeCompare(x.race.d)).forEach(i=>{
-          const row=el("div","vrow");row.appendChild(el("span","vd",fmtDate(i.race.d)));
-          row.appendChild(el("span","vx",i.race.disc+" ("+(i.race.g==="M"?"M":i.race.g==="X"?"mešano":"Ž")+")"+(i.race.t==="ekipno"?" · ekipno":"")));
+          const row=el("div","vrow"+(CTAG[i.race.c]?" vc2":""));row.appendChild(el("span","vd",fmtDate(i.race.d)));
+          const vx=el("span","vx",i.race.disc+" ("+(i.race.g==="M"?"M":i.race.g==="X"?"mešano":"Ž")+")"+(i.race.t==="ekipno"?" · ekipno":""));
+          if(CTAG[i.race.c])vx.appendChild(el("span","vtag",CTAG[i.race.c]));
+          row.appendChild(vx);
           row.appendChild(el("span","pill"+(!i.x&&i.r<=3?" g"+i.r:""),rankTxt(i)));rr.appendChild(row)});
         a.appendChild(rr);b.appendChild(a)});
       d.appendChild(b);
