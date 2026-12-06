@@ -1,7 +1,29 @@
 {
  "updated": "2026-12-06",
- "ujema": 78,
- "razlike": 0,
+ "ujema": 77,
+ "razlike": 1,
  "nepreverjeno": 0,
- "athletes": []
+ "athletes": [
+  {
+   "n": "Anže Lanišek",
+   "id": 162711,
+   "sport": "Smučarski skoki",
+   "status": "razlika",
+   "razlike": [
+    {
+     "s": "2026/27",
+     "nase": [
+      1,
+      0,
+      1
+     ],
+     "fis": [
+      1,
+      0,
+      0
+     ]
+    }
+   ]
+  }
+ ]
 }
