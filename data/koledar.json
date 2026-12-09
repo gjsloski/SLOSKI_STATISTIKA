@@ -1,6 +1,6 @@
 {
 "season": 2027,
-"updated": "2026-12-07",
+"updated": "2026-12-09",
 "ev": [
 {
 "s": "jumping",
@@ -375,6 +375,18 @@
 "l": "Deskanje na snegu"
 },
 {
+"s": "freestyle",
+"c": "WC",
+"a": "2026-12-09",
+"b": "2026-12-12",
+"p": "Secret Garden",
+"n": "CHN",
+"e": "QUA 4xHP",
+"g": "W M",
+"u": "https://www.fis-ski.com/DB/general/event-details.html?sectorcode=FS&eventid=62855&seasoncode=2027",
+"l": "Freestyle"
+},
+{
 "s": "alpine",
 "c": "WC",
 "a": "2026-12-09",
@@ -396,18 +408,6 @@
 "e": "QUA 4xSS",
 "g": "W M",
 "u": "https://www.fis-ski.com/DB/general/event-details.html?sectorcode=FS&eventid=62856&seasoncode=2027",
-"l": "Freestyle"
-},
-{
-"s": "freestyle",
-"c": "WC",
-"a": "2026-12-10",
-"b": "2026-12-12",
-"p": "Secret Garden",
-"n": "CHN",
-"e": "QUA 4xHP",
-"g": "W M",
-"u": "https://www.fis-ski.com/DB/general/event-details.html?sectorcode=FS&eventid=62855&seasoncode=2027",
 "l": "Freestyle"
 },
 {
@@ -621,7 +621,7 @@
 "b": "2026-12-20",
 "p": "Engelberg",
 "n": "SUI",
-"e": "QUA 6xIND",
+"e": "QUA 7xIND",
 "g": "W M",
 "u": "https://www.fis-ski.com/DB/general/event-details.html?sectorcode=JP&eventid=63028&seasoncode=2027",
 "l": "Smučarski skoki"
