@@ -1,0 +1,26 @@
+{
+ "_opomba": "OSNUTEK iz spomina, ni preverjen. Ob prvem zagonu 'history' skripta izpise vse YUG tekmovalce v top 10, ki jih na seznamu ni (data/zgodovina_neznani.json); slovenske dopolni v 'imena'. Napacni vnosi ne skodijo (ce imena v rezultatih ni, se ne zgodi nic).",
+ "imena": {
+  "Bojan Križaj": "alpsko",
+  "Mateja Svet": "alpsko",
+  "Jure Franko": "alpsko",
+  "Rok Petrovič": "alpsko",
+  "Boris Strel": "alpsko",
+  "Nataša Bokal": "alpsko",
+  "Mojca Dežman": "alpsko",
+  "Veronika Šarec": "alpsko",
+  "Klemen Bergant": "alpsko",
+  "Andrej Miklavc": "alpsko",
+  "Mitja Kunc": "alpsko",
+  "Tomaž Čižman": "alpsko",
+  "Primož Ulaga": "skoki",
+  "Matjaž Zupan": "skoki",
+  "Miran Tepeš": "skoki",
+  "Franci Petek": "skoki",
+  "Matjaž Debelak": "skoki",
+  "Samo Gostiša": "skoki",
+  "Marjan Mesec": "skoki",
+  "Bogdan Norčič": "skoki",
+  "Tomas Globočnik": "biatlon"
+ }
+}
