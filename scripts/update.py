@@ -41,7 +41,7 @@ CAL_PATHS_FALLBACK = ["general"]
 WINTER_SPORTS = ["alpine", "jumping", "nordic", "xc", "snowboard", "telemark", "freestyle"]
 SUMMER_SPORTS = ["jumping", "nordic"]
 FIRST_SEASON = 1992  # prva sezona, ki jo zbiramo (1991/92)
-SUMMER_FROM = 2027  # koda sezone FIS (2027 = julij 2026 - junij 2027), torej poletje 2026
+SUMMER_FROM = 1992  # prva poletna sezona, ki jo zbiramo (koda 1992 = poletje 1991); ce FIS za zgodnejsa leta nima Grand Prixa, jih skripta preskoci
 
 DISC = [
     ("Alpine Combined", "Kombinacija"),
@@ -119,7 +119,9 @@ NAME_FIX = {
     "Matejka Mohoric": "Matejka Mohorič",
     "Rok Trsan": "Rok Tršan",
     "Simon Kocevar": "Simon Kočevar",
-    "Tomas Globocnik": "Tomaž Globočnik",
+    "Tomas Globocnik": "Tomas Globočnik",
+    "Tomaž Globočnik": "Tomas Globočnik",
+    "Tomaz Globocnik": "Tomas Globočnik",
     "Tomaz Zemva": "Tomaž Zemva",
     "Urska Dolinar": "Urška Dolinar",
     "Urska Poje": "Urška Poje",
@@ -186,6 +188,32 @@ QUAL_RE = re.compile(r"\b(Qualification|Qualifying|Training|Trial|Prologue)\b", 
 
 def log(*a):
     print(*a, flush=True)
+
+
+# ----------------------------------------------------------------- zgodovina (pred sezono 1991/92, Jugoslavija)
+HIST_MODE = False
+HIST_NAMES = {}      # kljuc imena (brez sumnikov, urejeni deli) -> ime s sumniki, iz scripts/slo_zgodovina.json
+HIST_UNKNOWN = {}    # YUG v top 10, ki ni na seznamu: kljuc -> [ime, competitorid, stevilo, panoge]
+
+
+def hist_key(name):
+    import unicodedata
+    t = "".join(c for c in unicodedata.normalize("NFD", name or "") if unicodedata.category(c) != "Mn").lower()
+    t = t.replace("\u0111", "d")
+    return " ".join(sorted(re.findall(r"[a-z]+", t)))
+
+
+def hist_match_name(name, nat, cid, sport):
+    """Ime s sumniki, ce je tekmovalec YUG na nasem seznamu slovenskih tekmovalcev; sicer None (neznane YUG zapise za pregled)."""
+    if (nat or "").upper() not in ("YUG", "JUG"):
+        return None
+    k = hist_key(name)
+    if k in HIST_NAMES:
+        return HIST_NAMES[k]
+    u = HIST_UNKNOWN.setdefault(k, [name, str(cid or ""), 0, set()])
+    u[2] += 1
+    u[3].add(sport)
+    return None
 
 
 # ----------------------------------------------------------------- HTTP
@@ -614,6 +642,16 @@ def parse_race(html, sport_key, raceid, extra_names, cat="WC", trusted=False):
         return "startlist", stub
     res = []
     for r in ranked:
+        if HIST_MODE:
+            if r["rank"] <= 10:
+                hn = hist_match_name(r["name"], r["nat"], r["cid"], cfg["label"])
+                if hn:
+                    item = {"n": hn, "r": r["rank"]}
+                    if r["cid"]:
+                        item["id"] = int(r["cid"])
+                    if all(y.get("id") != item.get("id") or "id" not in item for y in res):
+                        res.append(item)
+            continue
         if r["rank"] <= 30 and r["nat"] in ("JUG", "YUG") and r["cid"] not in EXTRA_SLO:
             log(f"  JUG/YUG v top 30: {r['name']} (competitorid {r['cid']}) {r['rank']}. mesto, {date} {place} - ni steto")
         if cfg["code"] == "CC" and any(y.get("id") == int(r["cid"] or 0) for y in res):
@@ -1048,7 +1086,20 @@ def parse_ibu_race(event, comp, res, extra_names):
         return None
     team = disc_id in IBU_TEAM_DISC
     out, seen = [], set()
-    if team:
+    if HIST_MODE:
+        if team:
+            return None
+        for r in rows:
+            if r.get("IsTeam") or not r.get("IBUId") or r["IBUId"] in seen or not ibu_id_ok(r["IBUId"]):
+                continue
+            rk = str(r.get("Rank") or "")
+            if not rk.isdigit() or int(rk) > 10:
+                continue
+            hn = hist_match_name(f"{r.get('GivenName') or ''} {r.get('FamilyName') or ''}", r.get("Nat"), r["IBUId"], BIATHLON)
+            if hn:
+                seen.add(r["IBUId"])
+                out.append({"n": hn, "r": int(rk), "id": r["IBUId"]})
+    elif team:
         for t in (r for r in rows if r.get("IsTeam") and r.get("Nat") == "SLO"):
             rk = str(t.get("Rank") or "")
             if not rk.isdigit() or int(rk) > 30:
@@ -2235,6 +2286,57 @@ def add_extra_races(races, state, extra_names):
     return n
 
 
+def run_history(args, today, deadline):
+    """Zgodovina pred sezono 1991/92: tekmovalci YUG, ki so na seznamu slovenskih (scripts/slo_zgodovina.json), uvrstitve do 10. mesta.
+    Ne posega v races.json: shrani data/zgodovina.json (tekme), data/state_zgodovina.json (obdelane tekme), data/zgodovina_neznani.json (YUG v top 10 brez vnosa na seznamu)."""
+    global HIST_MODE
+    HIST_MODE = True
+    lst = load_json(pathlib.Path(__file__).resolve().parent / "slo_zgodovina.json", {})
+    for nm in (lst.get("imena") or {}):
+        HIST_NAMES[hist_key(nm)] = nm
+    log(f"ZGODOVINA: na seznamu {len(HIST_NAMES)} slovenskih tekmovalcev (YUG), sezone od {args.hist_from} do {FIRST_SEASON - 1}")
+    if not HIST_NAMES:
+        log("Seznam je prazen (scripts/slo_zgodovina.json) - koncujem.")
+        return 1
+    DATA.mkdir(exist_ok=True)
+    hraces = {r["id"]: r for r in load_json(DATA / "zgodovina.json", [])}
+    hstate = load_json(DATA / "state_zgodovina.json", {"seen": {}})
+    hstate.setdefault("seen", {})
+    extra_names = {}
+
+    def save():
+        rs = sorted(hraces.values(), key=lambda r: (r["d"], r["id"]))
+        (DATA / "zgodovina.json").write_text("[\n" + ",\n".join(json.dumps(r, ensure_ascii=False) for r in rs) + "\n]\n", encoding="utf-8")
+        (DATA / "state_zgodovina.json").write_text(json.dumps(hstate, ensure_ascii=False) + "\n", encoding="utf-8")
+        unk = [{"ime": v[0], "competitorid": v[1], "uvrstitev_top10": v[2], "panoge": sorted(v[3])}
+               for v in sorted(HIST_UNKNOWN.values(), key=lambda v: -v[2])]
+        (DATA / "zgodovina_neznani.json").write_text(json.dumps(unk, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+
+    stopped = False
+    for code in range(FIRST_SEASON - 1, args.hist_from - 1, -1):
+        for sk in ("alpine", "jumping", "nordic", "xc"):
+            res = process_season(code, sk, hraces, hstate, "WC", f"Zgodovina {season_code_label(code)}", True, extra_names, deadline)
+            if res is None:
+                stopped = True
+                break
+            save()
+        if stopped:
+            break
+        if code >= 1978:
+            res = process_biathlon(code, hraces, hstate, extra_names, deadline, True, f"Zgodovina {season_code_label(code)}")
+            if res is None:
+                stopped = True
+                break
+            save()
+    save()
+    if stopped:
+        log("Casovna omejitev dosezena: shranjeno. Ponovni zagon nadaljuje.")
+    log(f"ZGODOVINA: tekem s slovenskimi uvrstitvami: {len(hraces)}")
+    for v in sorted(HIST_UNKNOWN.values(), key=lambda v: -v[2])[:80]:
+        log(f"  YUG v top 10, ni na seznamu: {v[0]} (competitorid {v[1]}) x{v[2]} {sorted(v[3])}")
+    return 0
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--mode", choices=["weekly", "backfill"], default="weekly")
@@ -2265,6 +2367,9 @@ def main():
     ap.add_argument("--calendar", action="store_true", help="samo osvezi koledar svetovnega pokala (data/koledar.json)")
     ap.add_argument("--force-current", action="store_true", help="tekoca sezona: znova prebere vse tekme, tudi ze obdelane")
     ap.add_argument("--force", action="store_true", help="ponovno obdela tudi sezone, oznacene kot popolne")
+    ap.add_argument("--history", action="store_true", help="zgodovina pred 1991/92 (YUG): slovenski tekmovalci s seznama scripts/slo_zgodovina.json, top 10 -> data/zgodovina.json")
+    ap.add_argument("--summer-back", action="store_true", help="samo poletna sezona (Grand Prix) od SUMMER_FROM do danes")
+    ap.add_argument("--hist-from", type=int, default=1967, help="zgodovina: najstarejsa sezona (koda = koncno leto)")
     args = ap.parse_args()
     if args.calendar:
         build_calendar(current_season_code(datetime.date.today()))
@@ -2397,8 +2502,15 @@ def main():
         check_biathlon(races, today, deadline)
         return 0
 
+    if args.history:
+        return run_history(args, today, deadline)
+    if args.summer_back:
+        args.mode, args.no_summer = "backfill", False
+
     jobs = []  # (code, sport, cat, label, finished)
     winter_codes = [cur] if args.mode == "weekly" else list(range(cur, args.from_season - 1, -1))
+    if args.summer_back:
+        winter_codes = []
     for code in winter_codes:
         for sk in WINTER_SPORTS:
             jobs.append((code, sk, "WC", season_code_label(code), code < cur))
@@ -2420,11 +2532,15 @@ def main():
                 champ_jobs.append((code, sk, cat, f"{CHAMP_NAMES[cat]} {code}", code < cur))
     if args.champs:
         jobs = champ_jobs
+    elif args.summer_back:
+        pass
     else:
         jobs = jobs + champ_jobs
     if args.biathlon:
         jobs = []
     bt_codes = [cur] if args.mode == "weekly" and not args.biathlon else list(range(cur, args.from_season - 1, -1))
+    if args.summer_back:
+        bt_codes = []
     for code in bt_codes:
         label = f"Biatlon {season_code_label(code)}"
         cov = meta["coverage"].setdefault(label, {})
