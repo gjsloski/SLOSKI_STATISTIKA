@@ -194,6 +194,7 @@ footer{font-size:12px;color:var(--muted);padding:0 4px}
     <button class="tab mode" type="button" data-m="summer" aria-selected="false">Poletna sezona</button>
     <button class="tab mode" type="button" data-m="wsc" aria-selected="false">Svetovna prvenstva</button>
     <button class="tab mode" type="button" data-m="owg" aria-selected="false">Olimpijske in paralimpijske igre</button>
+    <button class="tab mode" type="button" data-m="history" aria-selected="false">Zgodovina</button>
     <button class="tab" id="jubBtn" type="button" aria-expanded="false" aria-controls="jubileji" hidden>Posebni dosežki Sloski športnikov</button>
   </div>
   <div class="card" id="jubileji" hidden>
@@ -216,6 +217,12 @@ footer{font-size:12px;color:var(--muted);padding:0 4px}
     <button type="button" class="hl" id="hl3" aria-expanded="false" aria-controls="hlDet"><span class="ico med"><img alt="" data-i="O"></span><span class="txt"><b id="h3">0</b><span class="lab" id="h3l">medalj na SP in OI</span><small id="h3s"></small></span></button>
   </div>
   <div class="card hl-det" id="hlDet" hidden></div>
+  <div class="card" id="histCard" hidden>
+    <b>Zgodovina</b>
+    <p class="note" style="margin:6px 0 10px">Slovenski tekmovalci v svetovnem pokalu pred sezono 1991/92, ko so nastopali za Jugoslavijo. Prikazane so uvrstitve do 10. mesta. Tapni na športnika za vse njegove uvrstitve. Vir: FIS in IBU.</p>
+    <div style="max-width:320px;margin-bottom:10px"><label for="hq">Iskanje športnika</label><input id="hq" type="search" placeholder="ime ali priimek" autocomplete="off"></div>
+    <div class="scroll" id="histOut"></div>
+  </div>
   <div class="card">
     <div class="filters">
       <div><label for="fq">Iskanje športnika</label><input id="fq" type="search" placeholder="ime ali priimek" autocomplete="off"></div>
@@ -259,7 +266,7 @@ footer{font-size:12px;color:var(--muted);padding:0 4px}
   <footer>
     <p id="upd"></p>
     <p><button class="tab" id="refBtn" type="button">↻ Osveži prikaz</button> <span class="note" id="refMsg" aria-live="polite"></span></p>
-    <p>Vir rezultatov: FIS (fis-ski.com). Zimska sezona šteje posamične tekme svetovnega pokala v alpskem smučanju in smučarskih skokih, poletna sezona pa posamične tekme FIS Grand Prix v smučarskih skokih in nordijski kombinaciji (od leta 2026 naprej, brez preteklih let). Privzeto so prikazane posamične tekme; z izbiro »Vrsta tekme« lahko prikažete ekipne tekme (vsak slovenski član ekipe dobi mesto ekipe) ali oboje. Stolpci 1., 2. in 3. štejejo točno to mesto, stolpci Top 5, Top 10, Top 15 in Top 30 pa so kumulativni (2. mesto šteje tudi v Top 5). Podatki se posodobijo ob četrtkih ob 19. uri, ob petkih, sobotah in nedeljah ob 12., 15., 17., 19., 21. in 23. uri ter ob ponedeljkih ob 6. uri. Zgodovina sega do sezone 1991/92; stolpec »Stanje« v pogledu »Po sezonah« pove, ali je sezona popolna.</p>
+    <p>Vir rezultatov: FIS (fis-ski.com). Zimska sezona šteje posamične tekme svetovnega pokala v alpskem smučanju in smučarskih skokih, poletna sezona pa posamične tekme FIS Grand Prix v smučarskih skokih in nordijski kombinaciji (od sezone 1991/92, kolikor je podatkov v FIS). Privzeto so prikazane posamične tekme; z izbiro »Vrsta tekme« lahko prikažete ekipne tekme (vsak slovenski član ekipe dobi mesto ekipe) ali oboje. Stolpci 1., 2. in 3. štejejo točno to mesto, stolpci Top 5, Top 10, Top 15 in Top 30 pa so kumulativni (2. mesto šteje tudi v Top 5). Podatki se posodobijo ob četrtkih ob 19. uri, ob petkih, sobotah in nedeljah ob 12., 15., 17., 19., 21. in 23. uri ter ob ponedeljkih ob 6. uri. Zgodovina sega do sezone 1991/92; stolpec »Stanje« v pogledu »Po sezonah« pove, ali je sezona popolna.</p>
   </footer>
   <p style="text-align:center;margin:18px 0 28px"><button class="tab" id="toTop" type="button" aria-label="Nazaj na vrh strani">↑ Na vrh</button></p>
 </main>
@@ -455,7 +462,8 @@ function init(){
     tab=b.dataset.t;document.querySelectorAll(".tab[data-t]").forEach(x=>x.setAttribute("aria-selected",x===b));render()}));
   document.querySelectorAll(".mode").forEach(b=>b.addEventListener("click",()=>{
     MODE=b.dataset.m;document.querySelectorAll(".mode").forEach(x=>x.setAttribute("aria-selected",x===b));
-    fillSports();fillSeason();fillDisc();setHeader();render()}));
+    fillSports();fillSeason();fillDisc();setHeader();setHistView();if(MODE!=="history")render()}));
+  $("hq").addEventListener("input",()=>{if(HIST)renderHist()});
   renderHL();
   setUpd();
   render();
@@ -562,6 +570,50 @@ function renderCal(out){
 }
 const CTAG={WSC:"SP",OWG:"OI",PWG:"POI"};
 function tg(r){return CTAG[r.c]&&MODE!=="wsc"?" ("+CTAG[r.c]+")":""}
+let HIST=null;
+function setHistView(){
+  const h=MODE==="history";
+  [$("fq").closest(".card"),document.querySelector(".sumline"),document.querySelector(".tabs.vt"),$("out").closest(".card"),$("exp"),$("hl"),$("hlDet")].forEach(e=>{if(e)e.style.display=h?"none":""});
+  $("histCard").hidden=!h;
+  if(h)loadHist();
+}
+async function loadHist(){
+  if(!HIST){
+    $("histOut").textContent="Nalaganje …";
+    try{const r=await fetch("data/zgodovina.json?"+Date.now(),{cache:"no-store"});HIST=r.ok?await r.json():[]}catch(e){HIST=[]}
+    HIST.forEach(r=>{r.place=fixCty(r.place);(r.res||[]).forEach(y=>{y.n=fixDia(y.n)})});
+  }
+  renderHist();
+}
+function renderHist(){
+  const out=$("histOut");out.textContent="";
+  const q=norm($("hq").value).split(/\s+/).filter(Boolean);
+  const people={};
+  (HIST||[]).forEach(r=>(r.res||[]).forEach(x=>{
+    const p=(people[x.n]=people[x.n]||{n:x.n,sports:new Set(),items:[]});p.sports.add(r.sport);p.items.push({r:x.r,race:r})}));
+  let list=Object.values(people).filter(p=>q.every(w=>norm(p.n).includes(w))).map(p=>({p,c:counts(p.items.map(i=>i.r)).filter((v,i)=>i<3||i===4)}));
+  if(!list.length){out.appendChild(el("div","empty",HIST&&HIST.length?"Ni najdenih športnikov.":"Podatki za zgodovino se še zbirajo."));return}
+  list.sort((a,b)=>{for(let i=0;i<4;i++){if(a.c[i]!==b.c[i])return b.c[i]-a.c[i]}return a.p.n.localeCompare(b.p.n,"sl")});
+  const table=el("table","stat");
+  table.appendChild(head(["Športnik","Panoga","1.","2.","3.","Top 10",""]));
+  table.querySelector("th:nth-child(2)").style.textAlign="left";
+  table.querySelector("th:nth-child(2)").classList.add("hm");table.querySelector("th:last-child").classList.add("chv");
+  const tb=el("tbody");
+  list.forEach(({p,c})=>{
+    const tr=el("tr","row");const td=el("td","name",p.n);
+    const sp=[...p.sports].map(x=>SHORT[x]||x).join(" · ");
+    const years=p.items.map(i=>+i.race.d.slice(0,4)).sort();
+    {const sm=el("small");sm.appendChild(el("span","msp",sp+" · "));sm.appendChild(document.createTextNode(years[0]+(years[years.length-1]!==years[0]?"–"+years[years.length-1]:"")));td.appendChild(sm)}
+    tr.appendChild(td);tr.appendChild(el("td","sp",sp));c.forEach((v,i)=>tr.appendChild(cell(v,i===0)));
+    const cv=el("td","chev");cv.appendChild(el("i",null,"▾"));tr.appendChild(cv);
+    const dt=el("tr","detail");dt.hidden=true;const dd=el("td");dd.colSpan=7;
+    p.items.sort((a,b)=>a.race.d.localeCompare(b.race.d)).forEach(i=>dd.appendChild(el("span","pill"+(i.r<=3?" g"+i.r:""),i.r+". · "+(SHORT[i.race.sport]||i.race.sport)+" · "+i.race.disc+" · "+i.race.place+" · "+fmtDate(i.race.d))));
+    dt.appendChild(dd);
+    tr.addEventListener("click",()=>{dt.hidden=!dt.hidden;tr.classList.toggle("open",!dt.hidden)});
+    tb.appendChild(tr);tb.appendChild(dt);
+  });
+  table.appendChild(tb);out.appendChild(table);
+}
 function rankTxt(x){return x.x?"16.–30.":x.r+"."}
 function renderVenues(out,rs){
   const by={};
