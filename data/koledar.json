@@ -435,6 +435,18 @@
 "l": "Deskanje na snegu"
 },
 {
+"s": "snowboard",
+"c": "WC",
+"a": "2026-12-10",
+"b": "2026-12-13",
+"p": "Cervinia",
+"n": "ITA",
+"e": "QUA 8xSBX",
+"g": "W M",
+"u": "https://www.fis-ski.com/DB/general/event-details.html?sectorcode=SB&eventid=62815&seasoncode=2027",
+"l": "Deskanje na snegu"
+},
+{
 "s": "jumping",
 "c": "WC",
 "a": "2026-12-11",
@@ -445,18 +457,6 @@
 "g": "W M",
 "u": "https://www.fis-ski.com/DB/general/event-details.html?sectorcode=JP&eventid=63027&seasoncode=2027",
 "l": "Smučarski skoki"
-},
-{
-"s": "snowboard",
-"c": "WC",
-"a": "2026-12-11",
-"b": "2026-12-13",
-"p": "Cervinia",
-"n": "ITA",
-"e": "QUA 8xSBX",
-"g": "W M",
-"u": "https://www.fis-ski.com/DB/general/event-details.html?sectorcode=SB&eventid=62815&seasoncode=2027",
-"l": "Deskanje na snegu"
 },
 {
 "s": "xc",
