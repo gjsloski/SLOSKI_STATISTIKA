@@ -1,5 +1,5 @@
 {
- "_opomba": "OSNUTEK iz spomina, ni preverjen. Ob prvem zagonu 'history' skripta izpise vse YUG tekmovalce v top 10, ki jih na seznamu ni (data/zgodovina_neznani.json); slovenske dopolni v 'imena'. Napacni vnosi ne skodijo (ce imena v rezultatih ni, se ne zgodi nic).",
+ "_opomba": "Seznam slovenskih tekmovalcev YUG (pred 1991/92). Dopolnjeno po prvem zagonu 'history' (neznani YUG v top 10).",
  "imena": {
   "Bojan Križaj": "alpsko",
   "Mateja Svet": "alpsko",
@@ -21,6 +21,18 @@
   "Samo Gostiša": "skoki",
   "Marjan Mesec": "skoki",
   "Bogdan Norčič": "skoki",
-  "Tomas Globočnik": "biatlon"
+  "Tomas Globočnik": "biatlon",
+  "Grega Benedik": "alpsko",
+  "Katjuša Pušnik": "alpsko",
+  "Katarina Zajc": "alpsko (preveri)",
+  "Rajko Lotrič": "skoki",
+  "Janez Debelak": "skoki",
+  "Vasja Bajc": "skoki",
+  "Brane Benedik": "skoki",
+  "Goran Janus": "skoki",
+  "Robert Kopač": "skoki",
+  "Matjaž Žagar": "skoki",
+  "Ivo Župan": "skoki",
+  "Aleksander Grajf": "biatlon"
  }
 }
