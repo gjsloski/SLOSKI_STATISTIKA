@@ -2304,6 +2304,8 @@ def run_history(args, today, deadline):
         log("ZGODOVINA: datoteke slo_zgodovina.json ni nikjer. Iskano: " + ", ".join(str(c) for c in cands))
     for nm in (lst.get("imena") or {}):
         HIST_NAMES[hist_key(nm)] = nm
+    for al, nm in (lst.get("vzdevki") or {}).items():  # drugacen zapis imena pri FIS/IBU (npr. Matjas namesto Matjaž)
+        HIST_NAMES[hist_key(al)] = nm
     log(f"ZGODOVINA: na seznamu {len(HIST_NAMES)} slovenskih tekmovalcev (YUG), sezone od {args.hist_from} do {FIRST_SEASON - 1}")
     if not HIST_NAMES:
         log("Seznam je prazen (scripts/slo_zgodovina.json) - koncujem.")
