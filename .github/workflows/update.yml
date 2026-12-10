@@ -18,7 +18,7 @@ on:
         description: "weekly = samo tekoča sezona, backfill = vsa zgodovina od 1991/92"
         default: "weekly"
         type: choice
-        options: [weekly, calendar, para, backfill, biathlon, list-names, reset-jumping, reset-alpine, reset-nk, probe-para, reset-all, refilter, fill-startlists, add-extra, teams, champs, redo, recheck-levi, recheck-season, history, summer-back, probe-cat, probe-find, probe-ibu, check-ibu, probe-team, probe-team2, probe-xc, probe-sb, reset-sb, probe-new, reset-tm, reset-fs, probe-spec, xc, reset-xc, check, validate, probe]
+        options: [weekly, calendar, para, backfill, biathlon, list-names, reset-jumping, reset-alpine, reset-nk, probe-para, reset-all, refilter, fill-startlists, add-extra, teams, champs, redo, recheck-levi, recheck-season, history, history-all, summer-back, probe-cat, probe-find, probe-ibu, check-ibu, probe-team, probe-team2, probe-xc, probe-sb, reset-sb, probe-new, reset-tm, reset-fs, probe-spec, xc, reset-xc, check, validate, probe]
   push:
     branches: [main]
     paths: [index.html, scripts/**, .github/workflows/update.yml]
