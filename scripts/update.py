@@ -193,6 +193,8 @@ def log(*a):
 # ----------------------------------------------------------------- zgodovina (pred sezono 1991/92, Jugoslavija)
 HIST_MODE = False
 HIST_NAMES = {}      # kljuc imena (brez sumnikov, urejeni deli) -> ime s sumniki, iz scripts/slo_zgodovina.json
+HIST_ODD = {}        # ime je na seznamu, a ima pri tekmi drugo drzavo: kljuc -> [ime, {drzave}]
+HIST_STATS = {}      # status obdelanih tekem po sezoni (ok/skip/empty/fail)
 HIST_UNKNOWN = {}    # YUG v top 10, ki ni na seznamu: kljuc -> [ime, competitorid, stevilo, panoge]
 
 
@@ -205,11 +207,20 @@ def hist_key(name):
 
 def hist_match_name(name, nat, cid, sport):
     """Ime s sumniki, ce je tekmovalec YUG na nasem seznamu slovenskih tekmovalcev; sicer None (neznane YUG zapise za pregled)."""
-    if (nat or "").upper() not in ("YUG", "JUG"):
-        return None
+    n = (nat or "").upper()
     k = hist_key(name)
     if k in HIST_NAMES:
-        return HIST_NAMES[k]
+        if n in ("YUG", "JUG", "SLO", ""):
+            return HIST_NAMES[k]
+        HIST_ODD.setdefault(k, [name, set()])[1].add(n)  # ime je na seznamu, a ima drugo drzavo: samo zapisemo za pregled
+        return None
+    if n == "SLO":  # FIS je pri nekaterih starih tekmah ze zapisal SLO: to je zagotovo Slovenec, tudi ce ni na seznamu
+        u = HIST_UNKNOWN.setdefault(k, [name, str(cid or ""), 0, set()])
+        u[2] += 1
+        u[3].add(sport + " (SLO)")
+        return name
+    if n not in ("YUG", "JUG"):
+        return None
     u = HIST_UNKNOWN.setdefault(k, [name, str(cid or ""), 0, set()])
     u[2] += 1
     u[3].add(sport)
@@ -502,7 +513,7 @@ def parse_race(html, sport_key, raceid, extra_names, cat="WC", trusted=False):
         return "skip", None
     needle = "World Cup" if cat == "WC" else "Grand Prix"
     champ = cat not in ("WC", "GP")  # OWG, WSC: koledar kategorije ze zagotavlja vrsto tekmovanja
-    if not trusted and not champ and cfg["code"] != "CC" and not any(needle.lower() in l.lower() for l in head):
+    if not trusted and not champ and not HIST_MODE and cfg["code"] != "CC" and not any(needle.lower() in l.lower() for l in head):
         return "skip", None
     title = next((l for l in head if TITLE_RE.match(l) and len(l) < 90), None)
     date = None
@@ -586,7 +597,7 @@ def parse_race(html, sport_key, raceid, extra_names, cat="WC", trusted=False):
             race["summer"] = True
         elif champ:
             race["c"] = cat
-        if cfg["code"] == "CC" and race["res"] and (champ or "Team Sprint" in title or "Relay" in title):
+        if not HIST_MODE and cfg["code"] == "CC" and race["res"] and (champ or "Team Sprint" in title or "Relay" in title):
             v = cc_verified(race, cat, raceid)
             if v is None:
                 return "fail", None
@@ -689,7 +700,7 @@ def parse_race(html, sport_key, raceid, extra_names, cat="WC", trusted=False):
         race["summer"] = True
     elif champ:
         race["c"] = cat
-    if cfg["code"] == "CC" and champ and race["res"]:
+    if not HIST_MODE and cfg["code"] == "CC" and champ and race["res"]:
         v = cc_verified(race, cat, raceid)
         if v is None:
             return "fail", None
@@ -2286,6 +2297,16 @@ def add_extra_races(races, state, extra_names):
     return n
 
 
+_orig_parse_race = parse_race
+
+
+def parse_race(*a, **k):
+    st, race = _orig_parse_race(*a, **k)
+    if HIST_MODE:
+        HIST_STATS[st] = HIST_STATS.get(st, 0) + 1
+    return st, race
+
+
 def run_history(args, today, deadline):
     """Zgodovina pred sezono 1991/92: tekmovalci YUG, ki so na seznamu slovenskih (scripts/slo_zgodovina.json), uvrstitve do 10. mesta.
     Ne posega v races.json: shrani data/zgodovina.json (tekme), data/state_zgodovina.json (obdelane tekme), data/zgodovina_neznani.json (YUG v top 10 brez vnosa na seznamu)."""
@@ -2330,11 +2351,26 @@ def run_history(args, today, deadline):
     stopped = False
     for code in range(FIRST_SEASON - 1, args.hist_from - 1, -1):
         for sk in ("alpine", "jumping", "nordic", "xc"):
+            HIST_STATS.clear()
             res = process_season(code, sk, hraces, hstate, "WC", f"Zgodovina {season_code_label(code)}", True, extra_names, deadline)
+            log(f"  [stanje strani] {season_code_label(code)} {sk}: {dict(HIST_STATS)}")
             if res is None:
                 stopped = True
                 break
             save()
+        if stopped:
+            break
+        for cat in ("OWG", "WSC"):  # olimpijske igre in svetovna prvenstva (oznaka SP/OI v zgodovini)
+            for sk in ("alpine", "jumping", "nordic", "xc"):
+                HIST_STATS.clear()
+                res = process_season(code, sk, hraces, hstate, cat, f"Zgodovina {cat} {season_code_label(code)}", True, extra_names, deadline)
+                log(f"  [stanje strani] {cat} {season_code_label(code)} {sk}: {dict(HIST_STATS)}")
+                if res is None:
+                    stopped = True
+                    break
+                save()
+            if stopped:
+                break
         if stopped:
             break
         if code >= 1978:
@@ -2348,7 +2384,9 @@ def run_history(args, today, deadline):
         log("Casovna omejitev dosezena: shranjeno. Ponovni zagon nadaljuje.")
     log(f"ZGODOVINA: tekem s slovenskimi uvrstitvami: {len(hraces)}")
     for v in sorted(HIST_UNKNOWN.values(), key=lambda v: -v[2])[:80]:
-        log(f"  YUG v top 10, ni na seznamu: {v[0]} (competitorid {v[1]}) x{v[2]} {sorted(v[3])}")
+        log(f"  YUG/SLO v top 10, ni na seznamu: {v[0]} (competitorid {v[1]}) x{v[2]} {sorted(v[3])}")
+    for v in HIST_ODD.values():
+        log(f"  ime je na seznamu, a ima pri tekmi drugo drzavo: {v[0]} {sorted(v[1])}")
     return 0
 
 
