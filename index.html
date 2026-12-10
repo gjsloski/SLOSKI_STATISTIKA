@@ -607,7 +607,7 @@ function renderHist(){
     tr.appendChild(td);tr.appendChild(el("td","sp",sp));c.forEach((v,i)=>tr.appendChild(cell(v,i===0)));
     const cv=el("td","chev");cv.appendChild(el("i",null,"▾"));tr.appendChild(cv);
     const dt=el("tr","detail");dt.hidden=true;const dd=el("td");dd.colSpan=7;
-    p.items.sort((a,b)=>a.race.d.localeCompare(b.race.d)).forEach(i=>dd.appendChild(el("span","pill"+(i.r<=3?" g"+i.r:""),i.r+". · "+(SHORT[i.race.sport]||i.race.sport)+" · "+i.race.disc+" · "+i.race.place+" · "+fmtDate(i.race.d))));
+    p.items.sort((a,b)=>a.race.d.localeCompare(b.race.d)).forEach(i=>dd.appendChild(el("span","pill"+(i.r<=3?" g"+i.r:""),i.r+". · "+(SHORT[i.race.sport]||i.race.sport)+" · "+i.race.disc+" · "+i.race.place+" · "+fmtDate(i.race.d)+" ("+(CTAG[i.race.c]||"SvP")+")")));
     dt.appendChild(dd);
     tr.addEventListener("click",()=>{dt.hidden=!dt.hidden;tr.classList.toggle("open",!dt.hidden)});
     tb.appendChild(tr);tb.appendChild(dt);
