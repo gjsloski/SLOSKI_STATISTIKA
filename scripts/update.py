@@ -2291,7 +2291,17 @@ def run_history(args, today, deadline):
     Ne posega v races.json: shrani data/zgodovina.json (tekme), data/state_zgodovina.json (obdelane tekme), data/zgodovina_neznani.json (YUG v top 10 brez vnosa na seznamu)."""
     global HIST_MODE
     HIST_MODE = True
-    lst = load_json(pathlib.Path(__file__).resolve().parent / "slo_zgodovina.json", {})
+    here = pathlib.Path(__file__).resolve().parent
+    cands = [here / "slo_zgodovina.json", ROOT / "slo_zgodovina.json", DATA / "slo_zgodovina.json", ROOT / "scripts" / "slo_zgodovina.json"]
+    lst = {}
+    for c in cands:
+        if c.exists():
+            lst = load_json(c, {})
+            log(f"ZGODOVINA: seznam prebran iz {c}")
+            if lst.get("imena"):
+                break
+    else:
+        log("ZGODOVINA: datoteke slo_zgodovina.json ni nikjer. Iskano: " + ", ".join(str(c) for c in cands))
     for nm in (lst.get("imena") or {}):
         HIST_NAMES[hist_key(nm)] = nm
     log(f"ZGODOVINA: na seznamu {len(HIST_NAMES)} slovenskih tekmovalcev (YUG), sezone od {args.hist_from} do {FIRST_SEASON - 1}")
@@ -2302,6 +2312,9 @@ def run_history(args, today, deadline):
     hraces = {r["id"]: r for r in load_json(DATA / "zgodovina.json", [])}
     hstate = load_json(DATA / "state_zgodovina.json", {"seen": {}})
     hstate.setdefault("seen", {})
+    if args.force:
+        hstate["seen"] = {}
+        log("ZGODOVINA: --force, vse tekme se preberejo znova (seznam obdelanih pocisceno)")
     extra_names = {}
 
     def save():
