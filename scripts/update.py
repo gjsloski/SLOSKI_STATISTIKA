@@ -217,7 +217,12 @@ def hist_name_from_page(cid):
         t = soup.find("title")
         if t:
             cands.append(t.get_text(" ", strip=True))
-        for c in cands:
+        for c in cands:  # FIS zapis: 'Boris STREL' (ime, PRIIMEK)
+            m2 = re.fullmatch(r"([A-Z][a-zšžčćđ]+(?: [A-Z][a-zšžčćđ]+)*) ([A-ZŠČŽĆĐ][A-ZŠČŽĆĐ'\-]+(?: [A-ZŠČŽĆĐ][A-ZŠČŽĆĐ'\-]+)*)", c.strip())
+            if m2:
+                nm = f"{m2.group(1)} {' '.join(w.title() for w in m2.group(2).split())}"
+                log(f"  [ime po competitorid {cid}] {nm}")
+                return nm
             m = re.search(r"([A-ZŠČŽĆĐ][A-ZŠČŽĆĐ'\-]+(?: [A-ZŠČŽĆĐ][A-ZŠČŽĆĐ'\-]+)*) ([A-Z][a-zšžčćđ]+(?: [A-Z][a-zšžčćđ]+)*)", c)
             if m and m.group(1) not in ("FIS", "IBU"):
                 nm = f"{m.group(2)} {' '.join(w.title() for w in m.group(1).split())}"
@@ -2338,6 +2343,74 @@ def parse_race(*a, **k):
     return st, race
 
 
+def hist_fill_from_athletes(hraces, hist_from, deadline):
+    """Preverjanje po straneh sportnikov: za vsakega znanega tekmovalca (competitorid) prebere vse uvrstitve do 10. mesta
+    pred 1991/92 (WC, OI, SP) in doda tiste, ki jih zbiranje po tekmah ni ujelo (napacna drzava, stevilka namesto imena ...)."""
+    by_label = {cfg["label"]: (k, cfg["code"]) for k, cfg in SPORTS.items()}
+    ids = {}
+    for r in hraces.values():
+        sk = by_label.get(r["sport"])
+        for x in r["res"]:
+            if x.get("id") and sk:
+                ids.setdefault(int(x["id"]), [x["n"], set()])[1].add(sk[1])
+    for c_, nm_ in HIST_IDS.items():
+        if nm_ and c_.isdigit():
+            ids.setdefault(int(c_), [nm_, {"AL"}])
+    log(f"ZGODOVINA preverjanje: tekmovalcev z znanim competitorid: {len(ids)}")
+    code2key = {cfg["code"]: k for k, cfg in SPORTS.items()}
+    last = FIRST_SEASON - 1
+    added = 0
+    for cid, (name, secs) in sorted(ids.items()):
+        for sec in sorted(secs):
+            rows = {}
+            for cat in ("WC", "OWG", "WSC"):
+                if time.time() > deadline:
+                    log("ZGODOVINA preverjanje: casovna omejitev.")
+                    return added
+                ar = athlete_results(sec, str(cid), "", cat) or {}
+                if len(ar) >= 95:  # stran je lahko okrnjena (limit 100): preberemo po sezonah
+                    ar = {}
+                    for se in range(last, hist_from - 1, -1):
+                        ar.update(athlete_results(sec, str(cid), se, cat) or {})
+                for rid, v in ar.items():
+                    rows[(rid, cat)] = v
+            n10 = 0
+            for (rid, cat), v in rows.items():
+                if not v["pos"].isdigit() or int(v["pos"]) > 10:
+                    continue
+                d, m_, y = v["date"].split("-")
+                iso = f"{y}-{m_}-{d}"
+                if season_code_of(iso) > last:
+                    continue
+                n10 += 1
+                rid_key = f"{sec.lower()}-{rid}"
+                race = hraces.get(rid_key)
+                if race and any(x.get("id") == cid for x in race["res"]):
+                    continue
+                if race is None:
+                    html = get(f"{BASE}/DB/general/results.html?sectorcode={sec}&raceid={rid}")
+                    st, race = parse_race(html, code2key[sec], rid, {}, cat, trusted=True) if html else ("fail", None)
+                    if st != "ok" or not race:
+                        log(f"  MANJKA (ni mogoce prebrati strani tekme): {name} {iso} {v['disc']} {v['pos']}. mesto ({cat}, raceid {rid})")
+                        continue
+                    race["res"] = []
+                    hraces[race["id"]] = race
+                race["res"].append({"n": name, "r": int(v["pos"]), "id": cid})
+                race["res"].sort(key=lambda x: x["r"])
+                added += 1
+                log(f"  DODANO po strani sportnika: {name} {iso} {race['place']} {race['disc']} {v['pos']}. mesto ({cat})")
+            log(f"  [preverjeno] {name} ({sec}, competitorid {cid}): uvrstitev do 10. mesta pred 1991/92 po FIS: {n10}")
+    return added
+
+
+def hist_drop_duplicates(hraces):
+    """Olimpijske igre do 1980 so bile hkrati svetovno prvenstvo: FIS ima dve strani; obdrzimo samo OI."""
+    key = lambda r: (r["sport"], r["d"], r["g"], r["disc"], r["place"])
+    oi = {key(r) for r in hraces.values() if r.get("c") == "OWG"}
+    for rid in [i for i, r in hraces.items() if r.get("c") == "WSC" and key(r) in oi]:
+        del hraces[rid]
+
+
 def run_history(args, today, deadline):
     """Zgodovina pred sezono 1991/92: tekmovalci YUG, ki so na seznamu slovenskih (scripts/slo_zgodovina.json), uvrstitve do 10. mesta.
     Ne posega v races.json: shrani data/zgodovina.json (tekme), data/state_zgodovina.json (obdelane tekme), data/zgodovina_neznani.json (YUG v top 10 brez vnosa na seznamu)."""
@@ -2374,6 +2447,7 @@ def run_history(args, today, deadline):
     extra_names = {}
 
     def save():
+        hist_drop_duplicates(hraces)
         rs = sorted(hraces.values(), key=lambda r: (r["d"], r["id"]))
         (DATA / "zgodovina.json").write_text("[\n" + ",\n".join(json.dumps(r, ensure_ascii=False) for r in rs) + "\n]\n", encoding="utf-8")
         (DATA / "state_zgodovina.json").write_text(json.dumps(hstate, ensure_ascii=False) + "\n", encoding="utf-8")
@@ -2382,7 +2456,7 @@ def run_history(args, today, deadline):
         (DATA / "zgodovina_neznani.json").write_text(json.dumps(unk, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
 
     stopped = False
-    for code in range(FIRST_SEASON - 1, args.hist_from - 1, -1):
+    for code in ([] if args.hist_check else range(FIRST_SEASON - 1, args.hist_from - 1, -1)):
         for sk in ("alpine", "jumping", "nordic", "xc"):
             HIST_STATS.clear()
             res = process_season(code, sk, hraces, hstate, "WC", f"Zgodovina {season_code_label(code)}", True, extra_names, deadline)
@@ -2412,6 +2486,12 @@ def run_history(args, today, deadline):
                 stopped = True
                 break
             save()
+    if not stopped:
+        try:
+            hist_fill_from_athletes(hraces, args.hist_from, deadline)
+        except Exception as ex:
+            log(f"ZGODOVINA preverjanje: napaka {ex!r}")
+    hist_drop_duplicates(hraces)
     save()
     if stopped:
         log("Casovna omejitev dosezena: shranjeno. Ponovni zagon nadaljuje.")
@@ -2454,6 +2534,7 @@ def main():
     ap.add_argument("--force-current", action="store_true", help="tekoca sezona: znova prebere vse tekme, tudi ze obdelane")
     ap.add_argument("--force", action="store_true", help="ponovno obdela tudi sezone, oznacene kot popolne")
     ap.add_argument("--history", action="store_true", help="zgodovina pred 1991/92 (YUG): slovenski tekmovalci s seznama scripts/slo_zgodovina.json, top 10 -> data/zgodovina.json")
+    ap.add_argument("--hist-check", action="store_true", help="zgodovina: samo preveri po straneh sportnikov in doda manjkajoce uvrstitve (brez ponovnega zbiranja)")
     ap.add_argument("--summer-back", action="store_true", help="samo poletna sezona (Grand Prix) od SUMMER_FROM do danes")
     ap.add_argument("--hist-from", type=int, default=1967, help="zgodovina: najstarejsa sezona (koda = koncno leto)")
     args = ap.parse_args()
