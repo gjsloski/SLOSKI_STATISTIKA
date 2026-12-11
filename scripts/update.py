@@ -16,7 +16,7 @@ import pathlib
 import re
 import sys
 import time
-from urllib.parse import parse_qs, urljoin, urlparse
+from urllib.parse import parse_qs, quote, urljoin, urlparse
 
 import requests
 from bs4 import BeautifulSoup, NavigableString, Tag
@@ -193,6 +193,7 @@ def log(*a):
 # ----------------------------------------------------------------- zgodovina (pred sezono 1991/92, Jugoslavija)
 HIST_MODE = False
 HIST_NAMES = {}      # kljuc imena (brez sumnikov, urejeni deli) -> ime s sumniki, iz scripts/slo_zgodovina.json
+HIST_SPORT = {}       # ime s seznama -> panoga (alpsko/skoki/teki/...)
 HIST_IDS = {}         # competitorid -> ime s seznama (iz seznama "idji" in sproti)
 HIST_ODD = {}        # ime je na seznamu, a ima pri tekmi drugo drzavo: kljuc -> [ime, {drzave}]
 HIST_STATS = {}      # status obdelanih tekem po sezoni (ok/skip/empty/fail)
@@ -816,7 +817,8 @@ def parse_athlete_results(html):
             i = next((j + 2 for j in range(4, len(cells) - 4)
                       if cells[j] == cells[j + 1] and re.fullmatch(r"[A-Z]{2,5}", cells[j]) and not POS_RE.match(cells[j])), None)
         if i is not None and i >= 1 and i + 2 < len(cells) and POS_RE.match(cells[i + 2]):
-            out[rid] = {"date": cells[0], "cat": cells[i], "code": cells[i - 1], "disc": cells[i + 1], "pos": cells[i + 2].split()[0]}
+            out[rid] = {"date": cells[0], "cat": cells[i], "code": cells[i - 1], "disc": cells[i + 1], "pos": cells[i + 2].split()[0],
+                        "place": cells[1] if len(cells) > 1 else "", "nat": next((c for c in cells[2:6] if re.fullmatch(r"[A-Z]{3}", c)), "")}
             continue
         # drugi zapis (vrstica kot eno besedilo: 'datum kraj DRZ World Cup disciplina uvrstitev ...')
         m = ATH_ROW_RE.match(re.sub(r"\s+", " ", " ".join(cells)).strip())
@@ -2357,6 +2359,36 @@ def hist_fill_from_athletes(hraces, hist_from, deadline):
     for c_, nm_ in HIST_IDS.items():
         if nm_ and c_.isdigit() and nm_ in allowed:
             ids.setdefault(int(c_), [nm_, {"AL"}])
+    # tekmovalci s seznama brez znanega competitorid: poskusimo najti po imenu v FIS iskalniku
+    known = {hist_key(v[0]) for v in ids.values()}
+    SEC_OF = {"alpsko": "AL", "skoki": "JP", "teki": "CC", "nk": "NK", "nord. kombinacija": "NK"}
+    for nm, sp_ in sorted(HIST_SPORT.items()):
+        if hist_key(nm) in known or time.time() > deadline:
+            continue
+        secs = [c for w, c in SEC_OF.items() if w in sp_.lower()] or ["AL", "JP"]
+        found = None
+        parts = re.split(r"[–\-\s]+", nm.strip())
+        for sec in secs:
+            last = parts[-1]
+            first = parts[0]
+            html = get(f"{BASE}/DB/general/biographies.html?lastname={quote(last)}&firstname={quote(first)}&sectorcode={sec}"
+                       f"&gendercode=&birthyear=&skiclub=&skis=&nationcode=&fiscode=&status=&search=true")
+            if not html:
+                continue
+            soup = BeautifulSoup(html, "lxml") if _has_lxml() else BeautifulSoup(html, "html.parser")
+            for a in soup.find_all("a", href=True):
+                q = parse_qs(urlparse(a["href"]).query)
+                c_ = q.get("competitorid", [None])[0]
+                if c_ and hist_key(a.get_text(" ", strip=True).replace("-", " ")) == hist_key(nm.replace("–", " ")):
+                    found = (int(c_), sec)
+                    break
+            if found:
+                break
+        if found:
+            ids.setdefault(found[0], [nm, set()])[1].add(found[1])
+            log(f"  [iskanje] {nm}: competitorid {found[0]} ({found[1]})")
+        else:
+            log(f"  [iskanje] {nm}: ni najdeno v FIS iskalniku (competitorid dodaj rocno v 'idji')")
     log(f"ZGODOVINA preverjanje: tekmovalcev z znanim competitorid: {len(ids)}")
     code2key = {cfg["code"]: k for k, cfg in SPORTS.items()}
     last = FIRST_SEASON - 1
@@ -2376,6 +2408,11 @@ def hist_fill_from_athletes(hraces, hist_from, deadline):
                 for rid, v in ar.items():
                     rows[(rid, cat)] = v
             n10 = 0
+            gender = "M"
+            gh = get(f"{BASE}/DB/general/athlete-biography.html?sectorcode={sec}&competitorid={cid}")
+            gm = re.search(r"Gender\s*(Male|Female)", gh or "")
+            if gm:
+                gender = "M" if gm.group(1) == "Male" else "Ž"
             for (rid, cat), v in rows.items():
                 if not v["pos"].isdigit() or int(v["pos"]) > 10:
                     continue
@@ -2389,13 +2426,15 @@ def hist_fill_from_athletes(hraces, hist_from, deadline):
                 if race and any(x.get("id") == cid for x in race["res"]):
                     continue
                 if race is None:
-                    html = get(f"{BASE}/DB/general/results.html?sectorcode={sec}&raceid={rid}")
-                    st, race = parse_race(html, code2key[sec], rid, {}, cat, trusted=True) if html else ("fail", None)
-                    if st != "ok" or not race:
-                        log(f"  MANJKA (ni mogoce prebrati strani tekme): {name} {iso} {v['disc']} {v['pos']}. mesto ({cat}, raceid {rid})")
-                        continue
-                    race["res"] = []
-                    hraces[race["id"]] = race
+                    # strani stare tekme ni mogoce brati: zapis sestavimo iz vrstice na strani sportnika
+                    disc = next((sl for key_, sl in DISC if key_.lower() in v["disc"].lower()), v["disc"])
+                    place = v.get("place") or ""
+                    race = {"id": rid_key, "fis": int(rid), "d": iso,
+                            "place": f"{place} ({v['nat']})" if v.get("nat") else place,
+                            "sport": SPORTS[code2key[sec]]["label"], "disc": disc, "g": gender, "t": "posamicno", "res": []}
+                    if cat in ("OWG", "WSC"):
+                        race["c"] = cat
+                    hraces[rid_key] = race
                 race["res"].append({"n": name, "r": int(v["pos"]), "id": cid})
                 race["res"].sort(key=lambda x: x["r"])
                 added += 1
@@ -2428,8 +2467,9 @@ def run_history(args, today, deadline):
                 break
     else:
         log("ZGODOVINA: datoteke slo_zgodovina.json ni nikjer. Iskano: " + ", ".join(str(c) for c in cands))
-    for nm in (lst.get("imena") or {}):
+    for nm, sp_ in (lst.get("imena") or {}).items():
         HIST_NAMES[hist_key(nm)] = nm
+        HIST_SPORT[nm] = str(sp_)
     for al, nm in (lst.get("vzdevki") or {}).items():  # drugacen zapis imena pri FIS/IBU (npr. Matjas namesto Matjaž)
         HIST_NAMES[hist_key(al)] = nm
     for cid_, nm_ in (lst.get("idji") or {}).items():
