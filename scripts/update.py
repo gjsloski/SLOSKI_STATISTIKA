@@ -254,7 +254,7 @@ def hist_match_name(name, nat, cid, sport):
         u = HIST_UNKNOWN.setdefault(k, [name, str(cid or ""), 0, set()])
         u[2] += 1
         u[3].add(sport + " (SLO)")
-        return name
+        return None  # neznanih ne shranjujemo: dodamo jih sele, ko jih uvrstimo na seznam
     if n not in ("YUG", "JUG"):
         return None
     u = HIST_UNKNOWN.setdefault(k, [name, str(cid or ""), 0, set()])
@@ -2348,13 +2348,14 @@ def hist_fill_from_athletes(hraces, hist_from, deadline):
     pred 1991/92 (WC, OI, SP) in doda tiste, ki jih zbiranje po tekmah ni ujelo (napacna drzava, stevilka namesto imena ...)."""
     by_label = {cfg["label"]: (k, cfg["code"]) for k, cfg in SPORTS.items()}
     ids = {}
+    allowed = set(HIST_NAMES.values())
     for r in hraces.values():
         sk = by_label.get(r["sport"])
         for x in r["res"]:
-            if x.get("id") and sk:
+            if x.get("id") and sk and x["n"] in allowed:
                 ids.setdefault(int(x["id"]), [x["n"], set()])[1].add(sk[1])
     for c_, nm_ in HIST_IDS.items():
-        if nm_ and c_.isdigit():
+        if nm_ and c_.isdigit() and nm_ in allowed:
             ids.setdefault(int(c_), [nm_, {"AL"}])
     log(f"ZGODOVINA preverjanje: tekmovalcev z znanim competitorid: {len(ids)}")
     code2key = {cfg["code"]: k for k, cfg in SPORTS.items()}
@@ -2447,6 +2448,11 @@ def run_history(args, today, deadline):
     extra_names = {}
 
     def save():
+        allowed = set(HIST_NAMES.values())  # v zgodovini so samo tekmovalci z nasega seznama
+        for r_ in list(hraces.values()):
+            r_["res"] = [x for x in r_["res"] if x["n"] in allowed]
+            if not r_["res"]:
+                del hraces[r_["id"]]
         hist_drop_duplicates(hraces)
         rs = sorted(hraces.values(), key=lambda r: (r["d"], r["id"]))
         (DATA / "zgodovina.json").write_text("[\n" + ",\n".join(json.dumps(r, ensure_ascii=False) for r in rs) + "\n]\n", encoding="utf-8")
