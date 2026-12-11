@@ -193,6 +193,7 @@ def log(*a):
 # ----------------------------------------------------------------- zgodovina (pred sezono 1991/92, Jugoslavija)
 HIST_MODE = False
 HIST_NAMES = {}      # kljuc imena (brez sumnikov, urejeni deli) -> ime s sumniki, iz scripts/slo_zgodovina.json
+HIST_IDS = {}         # competitorid -> ime s seznama (iz seznama "idji" in sproti)
 HIST_ODD = {}        # ime je na seznamu, a ima pri tekmi drugo drzavo: kljuc -> [ime, {drzave}]
 HIST_STATS = {}      # status obdelanih tekem po sezoni (ok/skip/empty/fail)
 HIST_UNKNOWN = {}    # YUG v top 10, ki ni na seznamu: kljuc -> [ime, competitorid, stevilo, panoge]
@@ -208,8 +209,12 @@ def hist_key(name):
 def hist_match_name(name, nat, cid, sport):
     """Ime s sumniki, ce je tekmovalec YUG na nasem seznamu slovenskih tekmovalcev; sicer None (neznane YUG zapise za pregled)."""
     n = (nat or "").upper()
+    if not re.search(r"[A-Za-z]", name or "") and str(cid or "") in HIST_IDS:
+        name = HIST_IDS[str(cid)]  # stare strani: namesto imena stoji stevilka (FIS koda), ime vzamemo po competitorid
     k = hist_key(name)
     if k in HIST_NAMES:
+        if cid:
+            HIST_IDS.setdefault(str(cid), HIST_NAMES[k])
         if n in ("YUG", "JUG", "SLO", ""):
             return HIST_NAMES[k]
         HIST_ODD.setdefault(k, [name, set()])[1].add(n)  # ime je na seznamu, a ima drugo drzavo: samo zapisemo za pregled
@@ -2327,6 +2332,8 @@ def run_history(args, today, deadline):
         HIST_NAMES[hist_key(nm)] = nm
     for al, nm in (lst.get("vzdevki") or {}).items():  # drugacen zapis imena pri FIS/IBU (npr. Matjas namesto Matjaž)
         HIST_NAMES[hist_key(al)] = nm
+    for cid_, nm_ in (lst.get("idji") or {}).items():
+        HIST_IDS[str(cid_)] = nm_
     log(f"ZGODOVINA: na seznamu {len(HIST_NAMES)} slovenskih tekmovalcev (YUG), sezone od {args.hist_from} do {FIRST_SEASON - 1}")
     if not HIST_NAMES:
         log("Seznam je prazen (scripts/slo_zgodovina.json) - koncujem.")
