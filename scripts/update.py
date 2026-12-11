@@ -206,16 +206,42 @@ def hist_key(name):
     return " ".join(sorted(re.findall(r"[a-z]+", t)))
 
 
+def hist_name_from_page(cid):
+    """Ime tekmovalca s FIS strani sportnika (ko je v vrstici rezultatov namesto imena stevilka)."""
+    try:
+        html = get(f"{BASE}/DB/general/athlete-biography.html?sectorcode=AL&competitorid={cid}")
+        if not html:
+            return ""
+        soup = BeautifulSoup(html, "lxml") if _has_lxml() else BeautifulSoup(html, "html.parser")
+        cands = [h.get_text(" ", strip=True) for h in soup.find_all(["h1", "h2"])]
+        t = soup.find("title")
+        if t:
+            cands.append(t.get_text(" ", strip=True))
+        for c in cands:
+            m = re.search(r"([A-ZŠČŽĆĐ][A-ZŠČŽĆĐ'\-]+(?: [A-ZŠČŽĆĐ][A-ZŠČŽĆĐ'\-]+)*) ([A-Z][a-zšžčćđ]+(?: [A-Z][a-zšžčćđ]+)*)", c)
+            if m and m.group(1) not in ("FIS", "IBU"):
+                nm = f"{m.group(2)} {' '.join(w.title() for w in m.group(1).split())}"
+                log(f"  [ime po competitorid {cid}] {nm}")
+                return nm
+        log(f"  [ime po competitorid {cid}] ni najdeno ({cands[:2]})")
+    except Exception as ex:
+        log(f"  [ime po competitorid {cid}] napaka {ex!r}")
+    return ""
+
+
 def hist_match_name(name, nat, cid, sport):
     """Ime s sumniki, ce je tekmovalec YUG na nasem seznamu slovenskih tekmovalcev; sicer None (neznane YUG zapise za pregled)."""
     n = (nat or "").upper()
-    if not re.search(r"[A-Za-z]", name or "") and str(cid or "") in HIST_IDS:
-        name = HIST_IDS[str(cid)]  # stare strani: namesto imena stoji stevilka (FIS koda), ime vzamemo po competitorid
+    if not re.search(r"[A-Za-z]", name or "") and cid:
+        if str(cid) not in HIST_IDS:
+            HIST_IDS[str(cid)] = hist_name_from_page(cid) or ""
+        if HIST_IDS[str(cid)]:
+            name = HIST_IDS[str(cid)]  # stare strani: namesto imena stoji stevilka (FIS koda), ime vzamemo po competitorid
     k = hist_key(name)
     if k in HIST_NAMES:
         if cid:
             HIST_IDS.setdefault(str(cid), HIST_NAMES[k])
-        if n in ("YUG", "JUG", "SLO", ""):
+        if n in ("YUG", "JUG", "SLO", "", "SCG", "SRB", "SRM", "FRY", "CRO", "BIH", "MKD"):  # FIS je pri starih tekmah koda drzave vcasih napacna
             return HIST_NAMES[k]
         HIST_ODD.setdefault(k, [name, set()])[1].add(n)  # ime je na seznamu, a ima drugo drzavo: samo zapisemo za pregled
         return None
