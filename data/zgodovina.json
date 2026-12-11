@@ -129,6 +129,7 @@
 {"id": "al-9394", "fis": 9394, "d": "1987-02-14", "place": "Markstein (FRA)", "sport": "Alpsko smučanje", "disc": "Slalom", "g": "M", "t": "posamicno", "res": [{"n": "Grega Benedik", "r": 10, "id": 4022}]},
 {"id": "al-9410", "fis": 9410, "d": "1987-02-14", "place": "St. Gervais (FRA)", "sport": "Alpsko smučanje", "disc": "Slalom", "g": "Ž", "t": "posamicno", "res": [{"n": "Mateja Svet", "r": 10, "id": 59871}]},
 {"id": "al-9430", "fis": 9430, "d": "1987-02-28", "place": "Zwiesel (GER)", "sport": "Alpsko smučanje", "disc": "Slalom", "g": "Ž", "t": "posamicno", "res": [{"n": "Mateja Svet", "r": 9, "id": 59871}]},
+{"id": "jp-530", "fis": 530, "d": "1987-03-04", "place": "Oernskoeldsvik (SWE)", "sport": "Smučarski skoki", "disc": "Normalna skakalnica", "g": "M", "t": "posamicno", "res": [{"n": "Miran Tepeš", "r": 5, "id": 61013}]},
 {"id": "jp-532", "fis": 532, "d": "1987-03-14", "place": "Planica (JUG)", "sport": "Smučarski skoki", "disc": "Letalnica", "g": "M", "t": "posamicno", "res": [{"n": "Miran Tepeš", "r": 4, "id": 61013}]},
 {"id": "jp-533", "fis": 533, "d": "1987-03-15", "place": "Planica (JUG)", "sport": "Smučarski skoki", "disc": "Letalnica", "g": "M", "t": "posamicno", "res": [{"n": "Matjaž Zupan", "r": 2, "id": 68518}, {"n": "Miran Tepeš", "r": 4, "id": 61013}]},
 {"id": "jp-534", "fis": 534, "d": "1987-03-20", "place": "Oslo (NOR)", "sport": "Smučarski skoki", "disc": "Normalna skakalnica", "g": "M", "t": "posamicno", "res": [{"n": "Miran Tepeš", "r": 9, "id": 61013}]},
