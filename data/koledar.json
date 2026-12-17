@@ -1,6 +1,6 @@
 {
 "season": 2027,
-"updated": "2026-12-14",
+"updated": "2026-12-17",
 "ev": [
 {
 "s": "jumping",
@@ -523,7 +523,7 @@
 "c": "WC",
 "a": "2026-12-15",
 "b": "2026-12-19",
-"p": "Val Gardena-Groeden Südtirol",
+"p": "15-19 Dec 2026 live",
 "n": "ITA",
 "e": "5xDH SG",
 "g": "M",
@@ -553,6 +553,18 @@
 "g": "W M",
 "u": "https://www.fis-ski.com/DB/general/event-details.html?sectorcode=SB&eventid=62868&seasoncode=2027",
 "l": "Deskanje na snegu"
+},
+{
+"s": "freestyle",
+"c": "WC",
+"a": "2026-12-17",
+"b": "2026-12-20",
+"p": "3 Zinnen Dolomites",
+"n": "ITA",
+"e": "QUA 8xSX",
+"g": "W M",
+"u": "https://www.fis-ski.com/DB/general/event-details.html?sectorcode=FS&eventid=62833&seasoncode=2027",
+"l": "Freestyle"
 },
 {
 "s": "nordic",
@@ -589,18 +601,6 @@
 "g": "W",
 "u": "https://www.fis-ski.com/DB/general/event-details.html?sectorcode=AL&eventid=62812&seasoncode=2027",
 "l": "Alpsko smučanje"
-},
-{
-"s": "freestyle",
-"c": "WC",
-"a": "2026-12-18",
-"b": "2026-12-20",
-"p": "3 Zinnen Dolomites",
-"n": "ITA",
-"e": "QUA 8xSX",
-"g": "W M",
-"u": "https://www.fis-ski.com/DB/general/event-details.html?sectorcode=FS&eventid=62833&seasoncode=2027",
-"l": "Freestyle"
 },
 {
 "s": "freestyle",
@@ -1041,7 +1041,7 @@
 "b": "2027-01-17",
 "p": "Otepaa",
 "n": "EST",
-"e": "PR 2xPR 2xMS 2xGU 2xIC",
+"e": "PR 2xPR 2xMS 2xGU 2xIER",
 "g": "W M",
 "u": "https://www.fis-ski.com/DB/general/event-details.html?sectorcode=NK&eventid=63018&seasoncode=2027",
 "l": "Nordijska kombinacija"
