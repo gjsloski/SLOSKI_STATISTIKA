@@ -1,6 +1,6 @@
 {
 "season": 2027,
-"updated": "2026-12-17",
+"updated": "2026-12-18",
 "ev": [
 {
 "s": "jumping",
@@ -927,18 +927,6 @@
 "l": "Alpsko smučanje"
 },
 {
-"s": "freestyle",
-"c": "WC",
-"a": "2027-01-09",
-"b": "2027-01-10",
-"p": "Lac-Beauport",
-"n": "CAN",
-"e": "QUA 3xAE AET",
-"g": "W M",
-"u": "https://www.fis-ski.com/DB/general/event-details.html?sectorcode=FS&eventid=62794&seasoncode=2027",
-"l": "Freestyle"
-},
-{
 "s": "jumping",
 "c": "WC",
 "a": "2027-01-09",
@@ -1134,10 +1122,10 @@
 "s": "alpine",
 "c": "WC",
 "a": "2027-01-19",
-"b": "2027-01-19",
+"b": "2027-01-20",
 "p": "Kronplatz",
 "n": "ITA",
-"e": "GS",
+"e": "2xGS",
 "g": "W",
 "u": "https://www.fis-ski.com/DB/general/event-details.html?sectorcode=AL&eventid=62890&seasoncode=2027",
 "l": "Alpsko smučanje"
@@ -1212,6 +1200,18 @@
 "e": "QUA 4xMO 2xDM",
 "g": "W M",
 "u": "https://www.fis-ski.com/DB/general/event-details.html?sectorcode=FS&eventid=62805&seasoncode=2027",
+"l": "Freestyle"
+},
+{
+"s": "freestyle",
+"c": "WC",
+"a": "2027-01-22",
+"b": "2027-01-23",
+"p": "Lac-Beauport",
+"n": "CAN",
+"e": "QUA 3xAE AET",
+"g": "W M",
+"u": "https://www.fis-ski.com/DB/general/event-details.html?sectorcode=FS&eventid=62794&seasoncode=2027",
 "l": "Freestyle"
 },
 {
