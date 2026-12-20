@@ -7563,5 +7563,6 @@
 {"id": "sb-25600", "fis": 25600, "d": "2026-12-19", "place": "Davos (SUI)", "sport": "Deskanje na snegu", "disc": "Paralelni slalom", "g": "Ž", "t": "posamicno", "res": [{"n": "Glorija Kotnik", "r": 21, "id": 103356}]},
 {"id": "sb-25601", "fis": 25601, "d": "2026-12-19", "place": "Davos (SUI)", "sport": "Deskanje na snegu", "disc": "Paralelni slalom", "g": "M", "t": "posamicno", "res": [{"n": "Žan Košir", "r": 17, "id": 32008}, {"n": "Tim Mastnak", "r": 30, "id": 128945}]},
 {"id": "al-131713", "fis": 131713, "d": "2026-12-20", "place": "Alta Badia (ITA)", "sport": "Alpsko smučanje", "disc": "Veleslalom", "g": "M", "t": "posamicno", "res": [{"n": "Žan Kranjec", "r": 25, "id": 137306}]},
+{"id": "jp-7816", "fis": 7816, "d": "2026-12-20", "place": "Engelberg (SUI)", "sport": "Smučarski skoki", "disc": "Velika skakalnica", "g": "M", "t": "posamicno", "res": [{"n": "Domen Prevc", "r": 7, "id": 186516}, {"n": "Anže Lanišek", "r": 16, "id": 162711}]},
 {"id": "jp-7817", "fis": 7817, "d": "2026-12-20", "place": "Engelberg (SUI)", "sport": "Smučarski skoki", "disc": "Velika skakalnica", "g": "Ž", "t": "posamicno", "res": [{"n": "Nika Prevc", "r": 2, "id": 222153}, {"n": "Nika Vodan", "r": 6, "id": 185807}, {"n": "Maja Kovačič", "r": 27, "id": 254748}, {"n": "Taja Bodlaj", "r": 28, "id": 251757}]}
 ]
