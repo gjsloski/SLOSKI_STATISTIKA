@@ -1,6 +1,6 @@
 {
 "season": 2027,
-"updated": "2026-12-21",
+"updated": "2026-12-23",
 "ev": [
 {
 "s": "jumping",
@@ -667,7 +667,7 @@
 "c": "WC",
 "a": "2026-12-23",
 "b": "2026-12-23",
-"p": "Madonna di Campiglio",
+"p": "23 Dec 2026 live",
 "n": "ITA",
 "e": "SL",
 "g": "M",
@@ -1713,7 +1713,7 @@
 "b": "2027-03-07",
 "p": "Kvitfjell",
 "n": "NOR",
-"e": "4xDH SG",
+"e": "4xDH 2xSG",
 "g": "M",
 "u": "https://www.fis-ski.com/DB/general/event-details.html?sectorcode=AL&eventid=62952&seasoncode=2027",
 "l": "Alpsko smučanje"
@@ -1837,6 +1837,18 @@
 "g": "W M",
 "u": "https://www.fis-ski.com/DB/general/event-details.html?sectorcode=CC&eventid=63011&seasoncode=2027",
 "l": "Smučarski teki"
+},
+{
+"s": "telemark",
+"c": "WC",
+"a": "2027-03-16",
+"b": "2027-03-22",
+"p": "Pra Loup",
+"n": "FRA",
+"e": "4xCL 4xPS",
+"g": "W M",
+"u": "https://www.fis-ski.com/DB/general/event-details.html?sectorcode=TM&eventid=64794&seasoncode=2027",
+"l": "Telemark"
 },
 {
 "s": "jumping",
