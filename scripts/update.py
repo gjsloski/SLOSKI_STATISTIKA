@@ -1758,6 +1758,27 @@ def race_scope(r):
     return r.get("c") or ("GP" if r.get("summer") else "WC")
 
 
+def _sl_stevilo(n, f1, f2, f34, f5):
+    """Slovenski sklon ob stevilu (npr. 1 zmaga, 2 zmagi, 3 zmage, 5 zmag)."""
+    k = n % 100
+    return f1 if k == 1 else f2 if k == 2 else f34 if k in (3, 4) else f5
+
+
+def _skupaj_txt(tot):
+    """'Uvrstitev na zmagovalni oder: 16. Skupaj 10 zmag, 3 druga mesta in 3 tretja mesta.' (dejanski seštevek športnika)."""
+    parts = []
+    for m, forms in (("1", ("zmaga", "zmagi", "zmage", "zmag")),
+                     ("2", ("drugo mesto", "drugi mesti", "druga mesta", "drugih mest")),
+                     ("3", ("tretje mesto", "tretji mesti", "tretja mesta", "tretjih mest"))):
+        n = tot.get(m, 0)
+        if n:
+            parts.append(f"{n} {_sl_stevilo(n, *forms)}")
+    txt = f" Uvrstitev na zmagovalni oder: {tot.get('S', 0)}."
+    if parts:
+        txt += " Skupaj " + (", ".join(parts[:-1]) + " in " + parts[-1] if len(parts) > 1 else parts[0]) + "."
+    return txt
+
+
 def compute_milestones(races):
     """Vsi jubileji skozi zgodovino (posamicne tekme): vsak MS_STEP-ti dosezek sportnika, panoge in discipline."""
     from collections import defaultdict
@@ -1771,17 +1792,21 @@ def compute_milestones(races):
                 names[x["id"]] = x["n"]
             rk = x["r"]
             ms = ([str(rk)] if rk in (1, 2, 3) else []) + (["S"] if rk <= 3 else [])
+            hits = []
             for m in ms:
                 for level, key in (("sportnik", x.get("id")), ("panoga", r["sport"]), ("disciplina", f"{r['sport']}/{r['disc']}")):
                     if key is None:
                         continue
                     k = (level, key, scope, m)
                     counts[k] += 1
-                    n = counts[k]
-                    if n % MS_STEP == 0:
-                        out.append({"id": f"{level}|{key}|{scope}|{m}|{n}", "level": level, "key": key, "scope": scope,
-                                    "m": m, "n": n, "d": r["d"], "place": r["place"], "sport": r["sport"], "disc": r["disc"],
-                                    "race": r["id"]})
+                    if counts[k] % MS_STEP == 0:
+                        hits.append((level, key, m, counts[k]))
+            for level, key, m, n in hits:  # seštevke beremo, ko so vse uvrstitve tega nastopa že všteté
+                e = {"id": f"{level}|{key}|{scope}|{m}|{n}", "level": level, "key": key, "scope": scope,
+                     "m": m, "n": n, "d": r["d"], "place": r["place"], "sport": r["sport"], "disc": r["disc"],
+                     "race": r["id"]}
+                e["tot"] = {mm: counts[(level, key, scope, mm)] for mm in ("1", "2", "3", "S")}
+                out.append(e)
     for e in out:
         if e["level"] == "sportnik":
             e["subj"] = names.get(e["key"], str(e["key"]))
@@ -1793,6 +1818,8 @@ def compute_milestones(races):
         e["title"] = f"Jubilej: {e['subj']} – {e['n']}. {METRIC_TXT[e['m']]}"
         e["text"] = (f"{e['subj']}: {e['n']}. {METRIC_TXT[e['m']]} {SCOPE_TXT[e['scope']]}. "
                      f"Doseženo: {e['sport']}, {e['disc']}, {e['place']}, {dd}.")
+        if e.get("tot"):
+            e["text"] += _skupaj_txt(e["tot"])
     return out
 
 
