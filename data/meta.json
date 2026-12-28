@@ -977,7 +977,7 @@
    "nordic": "delno"
   },
   "Biatlon 2026/27": {
-   "biathlon": "v teku"
+   "biathlon": "delno"
   },
   "Biatlon 2025/26": {
    "biathlon": "popolno"
@@ -1086,6 +1086,6 @@
   }
  },
  "updated": "2026-12-28",
- "next": "2026-12-28",
- "next_time": "06:00"
+ "next": "2026-12-31",
+ "next_time": "19:00"
 }
