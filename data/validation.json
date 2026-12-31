@@ -1,7 +1,50 @@
 {
- "updated": "2026-12-28",
- "ujema": 78,
- "razlike": 0,
+ "updated": "2026-12-31",
+ "ujema": 76,
+ "razlike": 2,
  "nepreverjeno": 0,
- "athletes": []
+ "athletes": [
+  {
+   "n": "Domen Prevc",
+   "id": 186516,
+   "sport": "Smučarski skoki",
+   "status": "razlika",
+   "razlike": [
+    {
+     "s": "2026/27",
+     "nase": [
+      0,
+      2,
+      0
+     ],
+     "fis": [
+      0,
+      1,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "n": "Nika Prevc",
+   "id": 222153,
+   "sport": "Smučarski skoki",
+   "status": "razlika",
+   "razlike": [
+    {
+     "s": "2026/27",
+     "nase": [
+      4,
+      6,
+      1
+     ],
+     "fis": [
+      3,
+      6,
+      1
+     ]
+    }
+   ]
+  }
+ ]
 }
